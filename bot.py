@@ -169,27 +169,27 @@ class PTFSBot(commands.Bot):
                 flight_plan = data['d']
                 self.logger.info(f"DEBUG: Received flight plan - Type: {data.get('t')} - Raw data: {flight_plan}")
                 
-                # Create flight plan data structure using best available callsign
-                # Prefer realcallsign unless it's empty, just a symbol, or invalid
-                real_callsign = flight_plan.get('realcallsign', '')
-                regular_callsign = flight_plan.get('callsign', 'Unknown')
+                # Get callsigns for filtering and display
+                filed_callsign = flight_plan.get('callsign', 'Unknown')  # What user filed (e.g., SWQ-6767)
+                real_callsign = flight_plan.get('realcallsign', '')      # Real airline callsign (e.g., Air Canadian-9363)
                 
-                # Use regular callsign if realcallsign is empty, just symbols, or too short
-                if not real_callsign or real_callsign in ['/', '-', '_', ''] or len(real_callsign.strip()) < 2:
-                    best_callsign = regular_callsign
-                else:
-                    best_callsign = real_callsign
-                
-                # Filter by approved airline callsigns
+                # Filter by approved airline callsigns using the FILED callsign
                 approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
-                callsign_upper = best_callsign.upper()
+                filed_callsign_upper = filed_callsign.upper()
                 
-                # Check if callsign starts with any of the approved prefixes
-                if any(callsign_upper.startswith(prefix) for prefix in approved_callsigns):
-                    self.logger.info(f"Found approved flight plan - Callsign: {best_callsign} - Pilot: {flight_plan.get('robloxName')}")
+                self.logger.info(f"DEBUG: Checking callsign '{filed_callsign}' against approved prefixes")
+                
+                # Check if FILED callsign starts with any of the approved prefixes
+                if any(filed_callsign_upper.startswith(prefix) for prefix in approved_callsigns):
+                    # Use realcallsign for display if it's valid, otherwise use filed callsign
+                    if real_callsign and real_callsign not in ['/', '-', '_', ''] and len(real_callsign.strip()) >= 2:
+                        display_callsign = real_callsign
+                    else:
+                        display_callsign = filed_callsign
+                    self.logger.info(f"Found approved flight plan - Filed: {filed_callsign}, Display: {display_callsign} - Pilot: {flight_plan.get('robloxName')}")
                     
                     flight_data = {
-                        'callsign': best_callsign,
+                        'callsign': display_callsign,
                         'pilot': flight_plan.get('robloxName', 'Unknown'),
                         'aircraft': flight_plan.get('aircraft', 'Unknown'),
                         'flightrules': flight_plan.get('flightrules', 'Unknown'),
@@ -207,7 +207,7 @@ class PTFSBot(commands.Bot):
                         await self.flightplan_channel.send(embed=embed)
                         self.logger.info(f"Posted flight plan: {flight_data['callsign']}")
                 else:
-                    self.logger.debug(f"Skipping flight plan - callsign not approved: {best_callsign}")
+                    self.logger.debug(f"Skipping flight plan - filed callsign not approved: {filed_callsign}")
                     
             # Also handle aircraft position data (for live tracking)
             elif isinstance(data, dict) and data.get('t') in ['ACFT_DATA', 'EVENT_ACFT_DATA'] and 'd' in data:
