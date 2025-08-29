@@ -1,0 +1,30 @@
+Flight plans
+
+YOUR flight plan MUST look like this. 
+
+Username: @SwiftXR 
+Roblox: SwiftSakeCS1
+Callsign: SCL167
+Aircraft Type: A359
+Flight Rules: IFR
+Departing: IRFD
+Arriving: IPPH
+Route: IRFD/25L N0250F090 DARKK3 SPACE T18 EZYDB T13 WELSH RES T30 ROM TALIS1 IPPH/29
+Flight Level: 90
+
+
+Callsign must be ALL CAPS. No spaces, dashes, and put the number right next to the callsign.
+
+Aircraft type MANDATORY to be in Proper ICAO format.
+
+ROUTING
+
+Start w/ ICAO/RWY.
+NXXXXF### = N(INDICATED AIRSPEED)F(FULL THREE-NUMBER FLIGHT LVL NOTATION)
+SID name and Transition all caps.
+ex. DINER1 DINER
+T18 EZYDB T13 WELSH RES T30 ROM | Full route with capital letters, and airways.
+ROM TALIS1 IPPH/29 | Show Transition and STAR, along with ICAO/RWY proper format!
+Flight Level must be written as two numbers if going under 10,000 ft.
+
+If you have questions let me know

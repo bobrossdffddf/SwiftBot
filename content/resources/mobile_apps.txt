@@ -1,18 +1,21 @@
-📱 Mobile Apps
+📱 Aplications
 
-Recommended mobile applications:
+# ***[Flight plan Precision and Guidance](https://zedruc.net/24scope/)***
+*Use this to draw out your planned flight plan by using [Left Shift + Left Click Twice] and vector yourself on your routing. Use Left Shift + Right Click to delete your vector line. You can use the Vector tool if instructed to fly to a navaid.*
 
-**PTFS Mobile:**
-- Download from app store
-- Sync with your account
-- Access flight data on the go
+# ***[Performance Calculations](https://cityusergh.github.io/ptfsperf/)***
+*Use this to calculate performance on takeoff and landing.*
 
-**Weather Apps:**
-- Real-time weather data
-- Aviation-specific forecasts
-- METAR/TAF reports
+# ***[Advanced ERC Chart](https://drive.google.com/file/d/13pvWZ18oCb8peu6IuHl30kctqk11yJiI/view)***
+*Use this for advanced navigation using airways. Airways connect waypoints together and it makes your flightplan more detailed and allows more independent control between airports rather than being vectored on route.*
 
-**Navigation Tools:**
-- GPS navigation
-- Chart viewers
-- Flight tracking apps
+# ***[Basic ERC Chart](https://drive.google.com/file/d/1NTWKX7m_0pCryrbdJc0m0gTMsxsiwveI/view)***
+*Use this for basic navigation using airways. Airways connect waypoints together and it makes your flightplan more detailed and allows more independent control between airports rather than being vectored on route.*
+
+# ***[Quick Charts On The Go](https://charts.awdevsoftware.org/#370)***
+*Use this to bring you all the charts in one website!*
+
+# ***[ILS and ND](https://24pilot.ptfsrp.com)***
+Use this for navigation as well as presicion approaches.
+
+# More resources can be found in ATC 24
