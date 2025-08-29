@@ -11,11 +11,14 @@ class Config:
     def __init__(self):
         """Initialize configuration from environment variables."""
         
+        # Load persistent settings first
+        self._load_persistent_settings()
+        
         # Discord Configuration
         self.DISCORD_TOKEN: str = os.getenv('DISCORD_TOKEN', '')
         self.COMMAND_PREFIX: str = os.getenv('COMMAND_PREFIX', '!')
-        self.FLIGHTPLAN_CHANNEL_ID: Optional[int] = self._get_int_env('FLIGHTPLAN_CHANNEL_ID')
-        self.ROSTER_CHANNEL_ID: Optional[int] = self._get_int_env('ROSTER_CHANNEL_ID')
+        self.FLIGHTPLAN_CHANNEL_ID: Optional[int] = self._get_int_env('FLIGHTPLAN_CHANNEL_ID') or self._persistent_settings.get('FLIGHTPLAN_CHANNEL_ID')
+        self.ROSTER_CHANNEL_ID: Optional[int] = self._get_int_env('ROSTER_CHANNEL_ID') or self._persistent_settings.get('ROSTER_CHANNEL_ID')
         
         # WebSocket Configuration
         self.WEBSOCKET_URL: str = os.getenv('WEBSOCKET_URL', '')
@@ -72,3 +75,12 @@ class Config:
             errors.append("MAX_MESSAGE_LENGTH cannot exceed Discord's 2000 character limit")
         
         return errors
+    
+    def _load_persistent_settings(self):
+        """Load persistent settings from JSON file."""
+        import json
+        try:
+            with open('bot_settings.json', 'r') as f:
+                self._persistent_settings = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            self._persistent_settings = {}

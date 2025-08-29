@@ -357,14 +357,23 @@ class AdminCog(commands.Cog):
             # Update the bot's flightplan channel
             self.bot.flightplan_channel = channel
             
+            # Save to persistent config
+            self.save_channel_setting('FLIGHTPLAN_CHANNEL_ID', channel.id)
+            
             embed = discord.Embed(
                 title="✅ Flight Plan Channel Set",
                 description=f"Flight plan updates will now be posted in {channel.mention}\n\n"
-                           f"**Note:** To make this permanent, add `FLIGHTPLAN_CHANNEL_ID={channel.id}` to your environment variables.",
+                           f"Setting has been saved permanently.",
                 color=self.config.EMBED_COLOR
             )
             
-            await ctx.send(embed=embed)
+            # Send silent response
+            try:
+                await ctx.send(embed=embed, ephemeral=True)
+            except:
+                # Fallback for non-slash commands
+                await ctx.author.send(embed=embed)
+            
             self.logger.info(f"Flight plan channel set to #{channel.name} ({channel.id}) by {ctx.author}")
             
         except Exception as e:
@@ -373,8 +382,38 @@ class AdminCog(commands.Cog):
                 description=f"Failed to set flight plan channel: {str(e)}",
                 color=self.config.ERROR_COLOR
             )
-            await ctx.send(embed=embed)
+            try:
+                await ctx.send(embed=embed, ephemeral=True)
+            except:
+                await ctx.author.send(embed=embed)
             log_error_with_context(self.logger, e, "Failed to set flight plan channel")
+    
+    def save_channel_setting(self, key: str, value: int):
+        """Save channel setting to persistent storage."""
+        try:
+            import os
+            import json
+            
+            # Create settings file if it doesn't exist
+            settings_file = 'bot_settings.json'
+            settings = {}
+            
+            if os.path.exists(settings_file):
+                with open(settings_file, 'r') as f:
+                    settings = json.load(f)
+            
+            settings[key] = value
+            
+            with open(settings_file, 'w') as f:
+                json.dump(settings, f, indent=2)
+            
+            # Also update the config object
+            setattr(self.config, key, value)
+            
+            self.logger.info(f"Saved {key} = {value} to persistent storage")
+            
+        except Exception as e:
+            self.logger.error(f"Failed to save setting {key}: {e}")
 
 async def setup(bot):
     """Setup function for the cog."""
