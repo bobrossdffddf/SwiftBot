@@ -124,6 +124,12 @@ class PTFSBot(commands.Bot):
             return
         
         try:
+            # Check if route contains [SSAC] before processing
+            route = data.get('route', '')
+            if '[SSAC]' not in route:
+                self.logger.debug(f"Skipping flightplan - no [SSAC] in route: {data.get('callsign', 'Unknown')}")
+                return
+            
             # Parse and format the flightplan data
             embed = format_flightplan_embed(data)
             
