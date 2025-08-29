@@ -164,40 +164,43 @@ class PTFSBot(commands.Bot):
             return
         
         try:
-            # Check if this is aircraft data with the new format: {"t": "ACFT_DATA", "d": {...}}
-            if isinstance(data, dict) and data.get('t') == 'ACFT_DATA' and 'd' in data:
-                flight_data_dict = data['d']
-                approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
+            # Handle Flight Plan data (real flight plans with routes and real callsigns)
+            if isinstance(data, dict) and data.get('t') in ['FLIGHT_PLAN', 'EVENT_FLIGHT_PLAN'] and 'd' in data:
+                flight_plan = data['d']
                 
-                # Check each flight callsign in the data
-                for callsign, flight_info in flight_data_dict.items():
-                    if isinstance(flight_info, dict) and 'playerName' in flight_info:
-                        # DEBUG MODE: Show ALL flights (approved callsign filtering temporarily disabled)
-                        self.logger.info(f"DEBUG: Found flight: {callsign} - Pilot: {flight_info.get('playerName')}")
-                        
-                        # Create a simplified flight data structure
-                        flight_data = {
-                            'callsign': callsign,
-                            'pilot': flight_info.get('playerName', 'Unknown'),
-                            'aircraft': flight_info.get('aircraftType', 'Unknown'),
-                            'altitude': flight_info.get('altitude', 0),
-                            'speed': flight_info.get('speed', 0),
-                            'heading': flight_info.get('heading', 0),
-                            'onGround': flight_info.get('isOnGround', True)
-                        }
-                        
-                        # Parse and format the flight data
-                        embed = format_flightplan_embed(flight_data)
-                        
-                        if embed:
-                            await self.flightplan_channel.send(embed=embed)
-                            self.logger.info(f"Posted flight update: {callsign}")
-                        
-                        # Original approved callsigns list (commented for debugging):
-                        # approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
+                # DEBUG MODE: Show ALL flight plans (no filtering)
+                self.logger.info(f"DEBUG: Flight plan filed - Real Callsign: {flight_plan.get('realcallsign')} - Pilot: {flight_plan.get('robloxName')}")
+                
+                # Create flight plan data structure using real callsign and route
+                flight_data = {
+                    'callsign': flight_plan.get('realcallsign', flight_plan.get('callsign', 'Unknown')),
+                    'pilot': flight_plan.get('robloxName', 'Unknown'),
+                    'aircraft': flight_plan.get('aircraft', 'Unknown'),
+                    'flightrules': flight_plan.get('flightrules', 'Unknown'),
+                    'departing': flight_plan.get('departing', 'Unknown'),
+                    'arriving': flight_plan.get('arriving', 'Unknown'),
+                    'route': flight_plan.get('route', 'N/A'),
+                    'flightlevel': flight_plan.get('flightlevel', 'Unknown'),
+                    'type': 'flightplan'
+                }
+                
+                # Parse and format the flight plan data
+                embed = format_flightplan_embed(flight_data)
+                
+                if embed:
+                    await self.flightplan_channel.send(embed=embed)
+                    self.logger.info(f"Posted flight plan: {flight_data['callsign']}")
+                    
+            # Also handle aircraft position data (for live tracking)
+            elif isinstance(data, dict) and data.get('t') in ['ACFT_DATA', 'EVENT_ACFT_DATA'] and 'd' in data:
+                flight_data_dict = data['d']
+                
+                # DEBUG: Log aircraft data but don't post (too spammy)
+                self.logger.debug(f"DEBUG: Received aircraft position data for {len(flight_data_dict)} aircraft")
+                
             else:
                 # Handle other data formats if they exist
-                self.logger.debug(f"Received non-aircraft data: {data.get('t', 'unknown type')}")
+                self.logger.debug(f"Received data type: {data.get('t', 'unknown type')}")
                 
         except Exception as e:
             self.logger.error(f"Error processing flight data: {e}")

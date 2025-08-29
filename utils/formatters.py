@@ -16,22 +16,32 @@ def format_flightplan_embed(data: Dict[str, Any]) -> Optional[discord.Embed]:
         Discord embed or None if data is invalid
     """
     try:
-        # Extract flightplan information
+        # Extract flightplan information (handle both old and new data formats)
         callsign = data.get('callsign', 'Unknown')
-        aircraft = data.get('aircraft', 'Unknown')
-        departure = data.get('departure', 'Unknown')
-        arrival = data.get('arrival', 'Unknown')
-        status = data.get('status', 'Unknown')
-        altitude = data.get('altitude', 0)
-        speed = data.get('speed', 0)
-        route = data.get('route', 'Direct')
-        pilot = data.get('pilot', 'Unknown')
-        airline = data.get('airline', 'Independent')
+        aircraft = data.get('aircraft', data.get('aircraftType', 'Unknown'))
+        
+        # Handle departure/arrival (new format uses 'departing'/'arriving')
+        departure = data.get('departing', data.get('departure', 'Unknown'))
+        arrival = data.get('arriving', data.get('arrival', 'Unknown'))
+        
+        # Handle flight plan specific fields
+        flightrules = data.get('flightrules', 'Unknown')
+        flightlevel = data.get('flightlevel', 'Unknown')
+        route = data.get('route', 'N/A')
+        pilot = data.get('pilot', data.get('robloxName', 'Unknown'))
+        
+        # Handle status (flight plans are "Filed" by default)
+        if data.get('type') == 'flightplan':
+            status = 'Filed'
+            color = 0x00ff00  # Green for filed flight plans
+        else:
+            status = data.get('status', 'Unknown')
+            color = get_status_color(status)
         
         # Create embed
         embed = discord.Embed(
-            title=f"✈️ Flight {callsign}",
-            color=get_status_color(status),
+            title=f"📋 Flight Plan: {callsign}",
+            color=color,
             timestamp=datetime.utcnow()
         )
         
@@ -49,33 +59,25 @@ def format_flightplan_embed(data: Dict[str, Any]) -> Optional[discord.Embed]:
         )
         
         embed.add_field(
-            name="📊 Status",
-            value=format_status(status),
+            name="📊 Flight Rules",
+            value=flightrules,
             inline=True
         )
         
-        # Add performance data
-        if altitude > 0:
-            embed.add_field(
-                name="📈 Altitude",
-                value=f"{altitude:,} ft",
-                inline=True
-            )
-        
-        if speed > 0:
-            embed.add_field(
-                name="🚀 Speed",
-                value=f"{speed} kts",
-                inline=True
-            )
-        
+        # Add route information
         embed.add_field(
             name="🗺️ Route",
-            value=route if len(route) <= 50 else route[:47] + "...",
+            value=route if route != 'N/A' and len(route) <= 50 else (route[:47] + "..." if route != 'N/A' else "Direct"),
+            inline=False
+        )
+        
+        # Add flight level and pilot info
+        embed.add_field(
+            name="📈 Flight Level",
+            value=f"FL{flightlevel}" if flightlevel != 'Unknown' else 'Unknown',
             inline=True
         )
         
-        # Add pilot and airline info
         embed.add_field(
             name="👨‍✈️ Pilot",
             value=pilot,
@@ -83,20 +85,20 @@ def format_flightplan_embed(data: Dict[str, Any]) -> Optional[discord.Embed]:
         )
         
         embed.add_field(
-            name="🏢 Airline",
-            value=airline,
+            name="📊 Status",
+            value=format_status(status),
             inline=True
         )
         
         # Add timestamp
         embed.add_field(
-            name="⏰ Updated",
+            name="⏰ Filed",
             value="<t:" + str(int(datetime.utcnow().timestamp())) + ":R>",
-            inline=True
+            inline=False
         )
         
         # Set footer
-        embed.set_footer(text="PTFS ATC24 • Flight Tracker")
+        embed.set_footer(text="PTFS ATC24 • Flight Plan System")
         
         return embed
         
@@ -143,6 +145,7 @@ def format_status(status: str) -> str:
     status_lower = status.lower()
     
     status_emojis = {
+        'filed': '📋 Filed',
         'boarding': '🚪 Boarding',
         'preparing': '⚙️ Preparing',
         'taxiing': '🚕 Taxiing',
