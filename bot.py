@@ -172,31 +172,29 @@ class PTFSBot(commands.Bot):
                 # Check each flight callsign in the data
                 for callsign, flight_info in flight_data_dict.items():
                     if isinstance(flight_info, dict) and 'playerName' in flight_info:
-                        callsign_upper = callsign.upper()
+                        # DEBUG MODE: Show ALL flights (approved callsign filtering temporarily disabled)
+                        self.logger.info(f"DEBUG: Found flight: {callsign} - Pilot: {flight_info.get('playerName')}")
                         
-                        # Check if callsign starts with any of the approved prefixes (case-insensitive)
-                        if any(callsign_upper.startswith(prefix) for prefix in approved_callsigns):
-                            self.logger.info(f"Found approved flight: {callsign} - Pilot: {flight_info.get('playerName')}")
-                            
-                            # Create a simplified flight data structure
-                            flight_data = {
-                                'callsign': callsign,
-                                'pilot': flight_info.get('playerName', 'Unknown'),
-                                'aircraft': flight_info.get('aircraftType', 'Unknown'),
-                                'altitude': flight_info.get('altitude', 0),
-                                'speed': flight_info.get('speed', 0),
-                                'heading': flight_info.get('heading', 0),
-                                'onGround': flight_info.get('isOnGround', True)
-                            }
-                            
-                            # Parse and format the flight data
-                            embed = format_flightplan_embed(flight_data)
-                            
-                            if embed:
-                                await self.flightplan_channel.send(embed=embed)
-                                self.logger.info(f"Posted flight update: {callsign}")
-                        else:
-                            self.logger.debug(f"Skipping flight - callsign not approved: {callsign}")
+                        # Create a simplified flight data structure
+                        flight_data = {
+                            'callsign': callsign,
+                            'pilot': flight_info.get('playerName', 'Unknown'),
+                            'aircraft': flight_info.get('aircraftType', 'Unknown'),
+                            'altitude': flight_info.get('altitude', 0),
+                            'speed': flight_info.get('speed', 0),
+                            'heading': flight_info.get('heading', 0),
+                            'onGround': flight_info.get('isOnGround', True)
+                        }
+                        
+                        # Parse and format the flight data
+                        embed = format_flightplan_embed(flight_data)
+                        
+                        if embed:
+                            await self.flightplan_channel.send(embed=embed)
+                            self.logger.info(f"Posted flight update: {callsign}")
+                        
+                        # Original approved callsigns list (commented for debugging):
+                        # approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
             else:
                 # Handle other data formats if they exist
                 self.logger.debug(f"Received non-aircraft data: {data.get('t', 'unknown type')}")
