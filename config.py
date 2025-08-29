@@ -15,6 +15,7 @@ class Config:
         self.DISCORD_TOKEN: str = os.getenv('DISCORD_TOKEN', '')
         self.COMMAND_PREFIX: str = os.getenv('COMMAND_PREFIX', '!')
         self.FLIGHTPLAN_CHANNEL_ID: Optional[int] = self._get_int_env('FLIGHTPLAN_CHANNEL_ID')
+        self.ROSTER_CHANNEL_ID: Optional[int] = self._get_int_env('ROSTER_CHANNEL_ID')
         
         # WebSocket Configuration
         self.WEBSOCKET_URL: str = os.getenv('WEBSOCKET_URL', '')

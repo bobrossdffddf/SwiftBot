@@ -43,7 +43,8 @@ class PTFSBot(commands.Bot):
             'cogs.flightplan',
             'cogs.admin',
             'cogs.airline_stats',
-            'cogs.info'
+            'cogs.info',
+            'cogs.roster'
         ]
         
         for cog in initial_cogs:
