@@ -69,7 +69,7 @@ class InfoCog(commands.Cog):
                 description="No rules files found. Please contact an administrator.",
                 color=self.config.ERROR_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
         if len(files) == 1:
@@ -80,7 +80,7 @@ class InfoCog(commands.Cog):
                 description=content,
                 color=self.config.EMBED_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
         else:
             # Multiple files, show selection
             embed = discord.Embed(
@@ -90,7 +90,7 @@ class InfoCog(commands.Cog):
             )
             
             view = FileSelectionView(files, 'rules', self.config.EMBED_COLOR, self.read_file_content)
-            await interaction.response.send_message(embed=embed, view=view)
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
     
     @app_commands.command(name='help', description='Display help information')
     @app_commands.checks.cooldown(1, 5)
@@ -106,7 +106,7 @@ class InfoCog(commands.Cog):
                 description="No help files found. Please contact an administrator.",
                 color=self.config.ERROR_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
         if len(files) == 1:
@@ -117,7 +117,7 @@ class InfoCog(commands.Cog):
                 description=content,
                 color=self.config.EMBED_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
         else:
             # Multiple files, show selection
             embed = discord.Embed(
@@ -127,7 +127,7 @@ class InfoCog(commands.Cog):
             )
             
             view = FileSelectionView(files, 'help', self.config.EMBED_COLOR, self.read_file_content)
-            await interaction.response.send_message(embed=embed, view=view)
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
     
     @app_commands.command(name='training', description='Display training resources')
     @app_commands.checks.cooldown(1, 10)
@@ -143,7 +143,7 @@ class InfoCog(commands.Cog):
                 description="No training files found. Please contact an administrator.",
                 color=self.config.ERROR_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
         if len(files) == 1:
@@ -154,7 +154,7 @@ class InfoCog(commands.Cog):
                 description=content,
                 color=self.config.EMBED_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
         else:
             # Multiple files, show selection
             embed = discord.Embed(
@@ -164,7 +164,7 @@ class InfoCog(commands.Cog):
             )
             
             view = FileSelectionView(files, 'training', self.config.EMBED_COLOR, self.read_file_content)
-            await interaction.response.send_message(embed=embed, view=view)
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
     
     @app_commands.command(name='resources', description='Display useful resources')
     @app_commands.checks.cooldown(1, 10)
@@ -180,7 +180,7 @@ class InfoCog(commands.Cog):
                 description="No resource files found. Please contact an administrator.",
                 color=self.config.ERROR_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
         if len(files) == 1:
@@ -191,7 +191,7 @@ class InfoCog(commands.Cog):
                 description=content,
                 color=self.config.EMBED_COLOR
             )
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
         else:
             # Multiple files, show selection
             embed = discord.Embed(
@@ -201,7 +201,7 @@ class InfoCog(commands.Cog):
             )
             
             view = FileSelectionView(files, 'resources', self.config.EMBED_COLOR, self.read_file_content)
-            await interaction.response.send_message(embed=embed, view=view)
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 class FileSelectionView(discord.ui.View):
     """View for selecting files to display."""

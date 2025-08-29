@@ -60,6 +60,12 @@ class AdminCog(commands.Cog):
                 inline=False
             )
             
+            embed.add_field(
+                name=f"`{self.config.COMMAND_PREFIX}admin set-flightplan-channel <channel>`",
+                value="Set the channel for flight plan updates",
+                inline=False
+            )
+            
             await ctx.send(embed=embed)
     
     @admin_group.command(name='status', aliases=['stats'])
@@ -341,6 +347,34 @@ class AdminCog(commands.Cog):
                 color=self.config.ERROR_COLOR
             )
             await ctx.send(embed=embed)
+    
+    @admin_group.command(name='set-flightplan-channel')
+    async def set_flightplan_channel(self, ctx, channel: discord.TextChannel):
+        """Set the flight plan channel where flight updates will be posted."""
+        log_command_usage(ctx, f'admin set-flightplan-channel {channel.id}')
+        
+        try:
+            # Update the bot's flightplan channel
+            self.bot.flightplan_channel = channel
+            
+            embed = discord.Embed(
+                title="✅ Flight Plan Channel Set",
+                description=f"Flight plan updates will now be posted in {channel.mention}\n\n"
+                           f"**Note:** To make this permanent, add `FLIGHTPLAN_CHANNEL_ID={channel.id}` to your environment variables.",
+                color=self.config.EMBED_COLOR
+            )
+            
+            await ctx.send(embed=embed)
+            self.logger.info(f"Flight plan channel set to #{channel.name} ({channel.id}) by {ctx.author}")
+            
+        except Exception as e:
+            embed = discord.Embed(
+                title="❌ Error Setting Channel",
+                description=f"Failed to set flight plan channel: {str(e)}",
+                color=self.config.ERROR_COLOR
+            )
+            await ctx.send(embed=embed)
+            log_error_with_context(self.logger, e, "Failed to set flight plan channel")
 
 async def setup(bot):
     """Setup function for the cog."""

@@ -161,10 +161,13 @@ class PTFSBot(commands.Bot):
             return
         
         try:
-            # Check if route contains [SSAC] before processing
-            route = data.get('route', '')
-            if '[SSAC]' not in route:
-                self.logger.debug(f"Skipping flightplan - no [SSAC] in route: {data.get('callsign', 'Unknown')}")
+            # Check if callsign matches approved airlines before processing
+            callsign = data.get('callsign', '')
+            approved_callsigns = ['aSCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
+            
+            # Check if callsign starts with any of the approved prefixes
+            if not any(callsign.startswith(prefix) for prefix in approved_callsigns):
+                self.logger.debug(f"Skipping flightplan - callsign not approved: {callsign}")
                 return
             
             # Parse and format the flightplan data
