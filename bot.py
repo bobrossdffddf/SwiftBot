@@ -181,11 +181,8 @@ class PTFSBot(commands.Bot):
                 
                 # Check if FILED callsign starts with any of the approved prefixes
                 if any(filed_callsign_upper.startswith(prefix) for prefix in approved_callsigns):
-                    # Use realcallsign for display if it's valid, otherwise use filed callsign
-                    if real_callsign and real_callsign not in ['/', '-', '_', ''] and len(real_callsign.strip()) >= 2:
-                        display_callsign = real_callsign
-                    else:
-                        display_callsign = filed_callsign
+                    # Always use the filed callsign for display (e.g., SWQ-6767)
+                    display_callsign = filed_callsign
                     self.logger.info(f"Found approved flight plan - Filed: {filed_callsign}, Display: {display_callsign} - Pilot: {flight_plan.get('robloxName')}")
                     
                     flight_data = {
