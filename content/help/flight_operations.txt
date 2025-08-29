@@ -1,0 +1,20 @@
+✈️ Flight Operations Help
+
+Everything you need to know about flight operations:
+
+**Pre-Flight:**
+- Complete aircraft inspection
+- File flight plan
+- Check weather conditions
+- Review NOTAMs
+
+**During Flight:**
+- Maintain radio contact
+- Follow assigned routes
+- Report position updates
+- Monitor weather changes
+
+**Post-Flight:**
+- Complete shutdown procedures
+- File flight reports
+- Log flight hours

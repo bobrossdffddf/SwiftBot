@@ -1,0 +1,18 @@
+❓ Getting Started Guide
+
+Welcome to PTFS ATC24! Here's how to get started:
+
+**Creating Your Flight Plan:**
+- Use the flight planning system to create routes
+- Check weather conditions before departure
+- File your flight plan with ATC
+
+**Basic Commands:**
+- `/flight list` - View active flights
+- `/stats pilots` - See pilot rankings
+- `/training` - Access training materials
+
+**Getting Help:**
+- Ask questions in the help channel
+- Use the training resources
+- Contact staff if you need assistance

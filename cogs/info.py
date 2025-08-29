@@ -1,12 +1,13 @@
 """
 Info commands cog for PTFS ATC24 Discord Bot.
-Contains rules, help, training, and resources commands.
+Contains rules, help, training, and resources commands that read from folders.
 """
 
 import discord
 from discord.ext import commands
 from discord import app_commands
 from typing import Dict, List
+import os
 import json
 
 from utils.logger import log_command_usage
@@ -20,156 +21,39 @@ class InfoCog(commands.Cog):
         self.logger = self.bot.logger
         self.config = bot.config
         
-        # Customizable content - you can modify these sections
-        self.rules_content = {
-            "title": "📋 PTFS ATC24 Server Rules",
-            "description": "Please follow these rules to ensure everyone has a great experience:",
-            "rules": [
-                "**Rule 1:** Add your first rule here",
-                "**Rule 2:** Add your second rule here", 
-                "**Rule 3:** Add your third rule here",
-                "**Rule 4:** Add your fourth rule here",
-                "**Rule 5:** Add your fifth rule here"
-            ],
-            "footer": "Breaking these rules may result in warnings or removal from the server."
+        # Content directories
+        self.content_dirs = {
+            'rules': 'content/rules',
+            'help': 'content/help', 
+            'training': 'content/training',
+            'resources': 'content/resources'
         }
-        
-        self.help_sections = {
-            "main": {
-                "title": "❓ PTFS ATC24 Help Center",
-                "description": "Welcome to the help center! Choose a category below:",
-                "sections": [
-                    {"name": "🛫 Flight Operations", "value": "Learn about flight planning, procedures, and operations", "emoji": "✈️"},
-                    {"name": "📊 Statistics & Tracking", "value": "View your flight stats, airline rankings, and performance", "emoji": "📈"},
-                    {"name": "🎓 Training Resources", "value": "Access training materials and certification programs", "emoji": "📚"},
-                    {"name": "⚙️ Bot Commands", "value": "Complete list of available bot commands and usage", "emoji": "🤖"},
-                    {"name": "❓ FAQ", "value": "Frequently asked questions and common issues", "emoji": "💡"}
-                ]
-            },
-            "flight_ops": {
-                "title": "✈️ Flight Operations Help",
-                "description": "Everything you need to know about flight operations:",
-                "content": [
-                    "**Flight Planning:** Add your flight planning help here",
-                    "**Procedures:** Add your procedures help here",
-                    "**Communications:** Add your communications help here"
-                ]
-            },
-            "statistics": {
-                "title": "📈 Statistics Help", 
-                "description": "Learn about stats and tracking:",
-                "content": [
-                    "**Personal Stats:** Add personal stats help here",
-                    "**Airline Rankings:** Add airline rankings help here", 
-                    "**Performance Tracking:** Add performance tracking help here"
-                ]
-            },
-            "training": {
-                "title": "📚 Training Help",
-                "description": "Training and certification information:",
-                "content": [
-                    "**Getting Started:** Add getting started help here",
-                    "**Certification Programs:** Add certification help here",
-                    "**Advanced Training:** Add advanced training help here"
-                ]
-            },
-            "commands": {
-                "title": "🤖 Bot Commands Help",
-                "description": "Complete list of bot commands:",
-                "content": [
-                    f"**{self.config.COMMAND_PREFIX}flight** - Flight tracking commands",
-                    f"**{self.config.COMMAND_PREFIX}stats** - Statistics commands", 
-                    f"**{self.config.COMMAND_PREFIX}rules** - View server rules",
-                    f"**{self.config.COMMAND_PREFIX}help** - This help system",
-                    f"**{self.config.COMMAND_PREFIX}training** - Training resources",
-                    f"**{self.config.COMMAND_PREFIX}resources** - Useful resources"
-                ]
-            },
-            "faq": {
-                "title": "💡 Frequently Asked Questions",
-                "description": "Common questions and answers:",
-                "content": [
-                    "**Q: Add your first FAQ question here?**\nA: Add your first FAQ answer here",
-                    "**Q: Add your second FAQ question here?**\nA: Add your second FAQ answer here",
-                    "**Q: Add your third FAQ question here?**\nA: Add your third FAQ answer here"
-                ]
-            }
-        }
-        
-        self.training_content = {
-            "title": "🎓 PTFS ATC24 Training Center",
-            "description": "Comprehensive training resources for all skill levels:",
-            "categories": [
-                {
-                    "name": "👶 Beginner Training",
-                    "description": "Perfect for new pilots getting started",
-                    "guides": [
-                        "**Getting Started Guide:** Add your getting started content here",
-                        "**Basic Flight Operations:** Add your basic flight ops content here",
-                        "**Communication Basics:** Add your communication basics here"
-                    ]
-                },
-                {
-                    "name": "✈️ Intermediate Training", 
-                    "description": "For pilots ready to advance their skills",
-                    "guides": [
-                        "**Advanced Procedures:** Add your advanced procedures here",
-                        "**Weather Operations:** Add your weather operations content here",
-                        "**Emergency Procedures:** Add your emergency procedures here"
-                    ]
-                },
-                {
-                    "name": "🏆 Advanced Training",
-                    "description": "Expert-level training and certifications", 
-                    "guides": [
-                        "**Instructor Certification:** Add your instructor cert content here",
-                        "**Advanced Weather:** Add your advanced weather content here",
-                        "**Leadership Training:** Add your leadership training here"
-                    ]
-                }
-            ],
-            "footer": "Complete training modules to earn certifications and unlock new opportunities!"
-        }
-        
-        self.resources_content = {
-            "title": "📚 PTFS ATC24 Resources",
-            "description": "Essential resources for PTFS pilots and staff:",
-            "categories": [
-                {
-                    "name": "📖 Documentation",
-                    "items": [
-                        "**Official Handbook:** Add your handbook link/info here",
-                        "**Procedures Manual:** Add your procedures manual here", 
-                        "**Quick Reference Cards:** Add your quick reference here"
-                    ]
-                },
-                {
-                    "name": "🔗 Useful Links",
-                    "items": [
-                        "**PTFS Website:** Add your website link here",
-                        "**Community Discord:** Add your community discord here",
-                        "**Support Center:** Add your support center here"
-                    ]
-                },
-                {
-                    "name": "🛠️ Tools & Utilities", 
-                    "items": [
-                        "**Flight Planner:** Add your flight planner here",
-                        "**Weather Tools:** Add your weather tools here",
-                        "**Performance Calculator:** Add your performance calc here"
-                    ]
-                },
-                {
-                    "name": "📱 Mobile Apps",
-                    "items": [
-                        "**PTFS Mobile:** Add your mobile app info here",
-                        "**Weather App:** Add your weather app info here",
-                        "**Navigation Tools:** Add your navigation tools here"
-                    ]
-                }
-            ],
-            "footer": "These resources are regularly updated. Bookmark this channel for quick access!"
-        }
+    
+    def get_files_from_folder(self, folder_path: str) -> List[Dict[str, str]]:
+        """Get all .txt files from a folder and return their info."""
+        files = []
+        if os.path.exists(folder_path):
+            for filename in os.listdir(folder_path):
+                if filename.endswith('.txt'):
+                    name = filename[:-4]  # Remove .txt extension
+                    # Convert underscores to spaces and title case
+                    display_name = name.replace('_', ' ').title()
+                    files.append({
+                        'filename': filename,
+                        'name': name,
+                        'display_name': display_name,
+                        'path': os.path.join(folder_path, filename)
+                    })
+        return sorted(files, key=lambda x: x['display_name'])
+    
+    def read_file_content(self, file_path: str) -> str:
+        """Read content from a text file."""
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                return f.read()
+        except Exception as e:
+            self.logger.error(f"Error reading file {file_path}: {e}")
+            return "Error loading content."
     
     @app_commands.command(name='rules', description='Display server rules')
     @app_commands.checks.cooldown(1, 10)
@@ -177,67 +61,72 @@ class InfoCog(commands.Cog):
         """Display server rules."""
         # log_command_usage(interaction, 'rules')
         
-        embed = discord.Embed(
-            title=self.rules_content["title"],
-            description=self.rules_content["description"],
-            color=self.config.EMBED_COLOR
-        )
+        files = self.get_files_from_folder(self.content_dirs['rules'])
         
-        rules_text = "\n\n".join(self.rules_content["rules"])
-        embed.add_field(name="Rules", value=rules_text, inline=False)
-        
-        if self.rules_content["footer"]:
-            embed.set_footer(text=self.rules_content["footer"])
-        
-        await interaction.response.send_message(embed=embed)
-    
-    @app_commands.command(name='help', description='Display help information with navigation buttons')
-    @app_commands.describe(section='Choose a specific help section')
-    @app_commands.choices(section=[
-        app_commands.Choice(name='Flight Operations', value='flight_ops'),
-        app_commands.Choice(name='Statistics', value='statistics'),
-        app_commands.Choice(name='Training', value='training'),
-        app_commands.Choice(name='Commands', value='commands'),
-        app_commands.Choice(name='FAQ', value='faq')
-    ])
-    @app_commands.checks.cooldown(1, 5)
-    async def help_command(self, interaction: discord.Interaction, section: str = None):
-        """Display help information with navigation buttons."""
-        # log_command_usage(interaction, f'help {section or "main"}')
-        
-        if section and section in self.help_sections:
-            section_data = self.help_sections[section]
+        if not files:
             embed = discord.Embed(
-                title=section_data["title"],
-                description=section_data["description"],
+                title="📋 Server Rules",
+                description="No rules files found. Please contact an administrator.",
+                color=self.config.ERROR_COLOR
+            )
+            await interaction.response.send_message(embed=embed)
+            return
+        
+        if len(files) == 1:
+            # Only one file, show it directly
+            content = self.read_file_content(files[0]['path'])
+            embed = discord.Embed(
+                title="📋 Server Rules",
+                description=content,
                 color=self.config.EMBED_COLOR
             )
-            
-            if "content" in section_data:
-                content_text = "\n\n".join(section_data["content"])
-                embed.add_field(name="Information", value=content_text, inline=False)
-            
-            # Add back button
-            view = HelpNavigationView(self.help_sections)
-            embed.set_footer(text="Use the buttons below to navigate or return to main menu")
-            await interaction.response.send_message(embed=embed, view=view)
+            await interaction.response.send_message(embed=embed)
         else:
-            # Show main help menu
-            main_data = self.help_sections["main"]
+            # Multiple files, show selection
             embed = discord.Embed(
-                title=main_data["title"],
-                description=main_data["description"], 
+                title="📋 Server Rules",
+                description="Select which rules to view:",
                 color=self.config.EMBED_COLOR
             )
             
-            for section in main_data["sections"]:
-                embed.add_field(
-                    name=section["name"],
-                    value=section["value"],
-                    inline=False
-                )
+            view = FileSelectionView(files, 'rules', self.config.EMBED_COLOR, self.read_file_content)
+            await interaction.response.send_message(embed=embed, view=view)
+    
+    @app_commands.command(name='help', description='Display help information')
+    @app_commands.checks.cooldown(1, 5)
+    async def help_command(self, interaction: discord.Interaction):
+        """Display help information with navigation buttons."""
+        # log_command_usage(interaction, 'help')
+        
+        files = self.get_files_from_folder(self.content_dirs['help'])
+        
+        if not files:
+            embed = discord.Embed(
+                title="❓ Help Center",
+                description="No help files found. Please contact an administrator.",
+                color=self.config.ERROR_COLOR
+            )
+            await interaction.response.send_message(embed=embed)
+            return
+        
+        if len(files) == 1:
+            # Only one file, show it directly
+            content = self.read_file_content(files[0]['path'])
+            embed = discord.Embed(
+                title="❓ Help Center",
+                description=content,
+                color=self.config.EMBED_COLOR
+            )
+            await interaction.response.send_message(embed=embed)
+        else:
+            # Multiple files, show selection
+            embed = discord.Embed(
+                title="❓ Help Center",
+                description="Select which help topic to view:",
+                color=self.config.EMBED_COLOR
+            )
             
-            view = HelpNavigationView(self.help_sections)
+            view = FileSelectionView(files, 'help', self.config.EMBED_COLOR, self.read_file_content)
             await interaction.response.send_message(embed=embed, view=view)
     
     @app_commands.command(name='training', description='Display training resources')
@@ -246,24 +135,36 @@ class InfoCog(commands.Cog):
         """Display training resources."""
         # log_command_usage(interaction, 'training')
         
-        embed = discord.Embed(
-            title=self.training_content["title"],
-            description=self.training_content["description"],
-            color=self.config.EMBED_COLOR
-        )
+        files = self.get_files_from_folder(self.content_dirs['training'])
         
-        for category in self.training_content["categories"]:
-            guides_text = "\n".join(category["guides"])
-            embed.add_field(
-                name=category["name"],
-                value=f"{category['description']}\n\n{guides_text}",
-                inline=False
+        if not files:
+            embed = discord.Embed(
+                title="🎓 Training Center",
+                description="No training files found. Please contact an administrator.",
+                color=self.config.ERROR_COLOR
             )
+            await interaction.response.send_message(embed=embed)
+            return
         
-        if self.training_content["footer"]:
-            embed.set_footer(text=self.training_content["footer"])
-        
-        await interaction.response.send_message(embed=embed)
+        if len(files) == 1:
+            # Only one file, show it directly
+            content = self.read_file_content(files[0]['path'])
+            embed = discord.Embed(
+                title="🎓 Training Center",
+                description=content,
+                color=self.config.EMBED_COLOR
+            )
+            await interaction.response.send_message(embed=embed)
+        else:
+            # Multiple files, show selection
+            embed = discord.Embed(
+                title="🎓 Training Center",
+                description="Select which training guide to view:",
+                color=self.config.EMBED_COLOR
+            )
+            
+            view = FileSelectionView(files, 'training', self.config.EMBED_COLOR, self.read_file_content)
+            await interaction.response.send_message(embed=embed, view=view)
     
     @app_commands.command(name='resources', description='Display useful resources')
     @app_commands.checks.cooldown(1, 10)
@@ -271,92 +172,114 @@ class InfoCog(commands.Cog):
         """Display useful resources."""
         # log_command_usage(interaction, 'resources')
         
-        embed = discord.Embed(
-            title=self.resources_content["title"],
-            description=self.resources_content["description"],
-            color=self.config.EMBED_COLOR
-        )
+        files = self.get_files_from_folder(self.content_dirs['resources'])
         
-        for category in self.resources_content["categories"]:
-            items_text = "\n".join(category["items"])
-            embed.add_field(
-                name=category["name"],
-                value=items_text,
-                inline=False
+        if not files:
+            embed = discord.Embed(
+                title="📚 Resources",
+                description="No resource files found. Please contact an administrator.",
+                color=self.config.ERROR_COLOR
             )
+            await interaction.response.send_message(embed=embed)
+            return
         
-        if self.resources_content["footer"]:
-            embed.set_footer(text=self.resources_content["footer"])
-        
-        await interaction.response.send_message(embed=embed)
-
-class HelpNavigationView(discord.ui.View):
-    """View for help command navigation buttons."""
-    
-    def __init__(self, help_sections):
-        super().__init__(timeout=300)
-        self.help_sections = help_sections
-        self.message = None
-    
-    @discord.ui.button(label='✈️ Flight Ops', style=discord.ButtonStyle.primary, emoji='✈️')
-    async def flight_ops_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.show_section(interaction, 'flight_ops')
-    
-    @discord.ui.button(label='📈 Statistics', style=discord.ButtonStyle.primary, emoji='📊')
-    async def statistics_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.show_section(interaction, 'statistics')
-    
-    @discord.ui.button(label='📚 Training', style=discord.ButtonStyle.primary, emoji='🎓')
-    async def training_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.show_section(interaction, 'training')
-    
-    @discord.ui.button(label='🤖 Commands', style=discord.ButtonStyle.primary, emoji='⚙️')
-    async def commands_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.show_section(interaction, 'commands')
-    
-    @discord.ui.button(label='💡 FAQ', style=discord.ButtonStyle.primary, emoji='❓')
-    async def faq_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.show_section(interaction, 'faq')
-    
-    @discord.ui.button(label='🏠 Main Menu', style=discord.ButtonStyle.secondary, row=1)
-    async def main_menu_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.show_section(interaction, 'main')
-    
-    async def show_section(self, interaction: discord.Interaction, section_key: str):
-        """Show a specific help section."""
-        section_data = self.help_sections[section_key]
-        
-        embed = discord.Embed(
-            title=section_data["title"],
-            description=section_data["description"],
-            color=0x00ff00
-        )
-        
-        if section_key == 'main':
-            for section in section_data["sections"]:
-                embed.add_field(
-                    name=section["name"],
-                    value=section["value"], 
-                    inline=False
-                )
+        if len(files) == 1:
+            # Only one file, show it directly
+            content = self.read_file_content(files[0]['path'])
+            embed = discord.Embed(
+                title="📚 Resources",
+                description=content,
+                color=self.config.EMBED_COLOR
+            )
+            await interaction.response.send_message(embed=embed)
         else:
-            if "content" in section_data:
-                content_text = "\n\n".join(section_data["content"])
-                embed.add_field(name="Information", value=content_text, inline=False)
+            # Multiple files, show selection
+            embed = discord.Embed(
+                title="📚 Resources",
+                description="Select which resources to view:",
+                color=self.config.EMBED_COLOR
+            )
+            
+            view = FileSelectionView(files, 'resources', self.config.EMBED_COLOR, self.read_file_content)
+            await interaction.response.send_message(embed=embed, view=view)
+
+class FileSelectionView(discord.ui.View):
+    """View for selecting files to display."""
+    
+    def __init__(self, files: List[Dict[str, str]], category: str, embed_color: int, read_function):
+        super().__init__(timeout=300)
+        self.files = files
+        self.category = category
+        self.embed_color = embed_color
+        self.read_function = read_function
         
-        embed.set_footer(text="Use the buttons below to navigate between sections")
-        await interaction.response.edit_message(embed=embed, view=self)
+        # Add buttons for each file (max 25 buttons per view)
+        for i, file_info in enumerate(files[:25]):
+            button = FileButton(file_info, self.embed_color, self.read_function, self.get_category_emoji())
+            self.add_item(button)
+    
+    def get_category_emoji(self) -> str:
+        """Get emoji for category."""
+        emojis = {
+            'rules': '📋',
+            'help': '❓',
+            'training': '🎓',
+            'resources': '📚'
+        }
+        return emojis.get(self.category, '📄')
     
     async def on_timeout(self):
         """Disable buttons when view times out."""
         for item in self.children:
             item.disabled = True
+
+class FileButton(discord.ui.Button):
+    """Button for selecting a specific file."""
+    
+    def __init__(self, file_info: Dict[str, str], embed_color: int, read_function, emoji: str):
+        super().__init__(
+            label=file_info['display_name'],
+            style=discord.ButtonStyle.primary,
+            emoji=emoji
+        )
+        self.file_info = file_info
+        self.embed_color = embed_color
+        self.read_function = read_function
+    
+    async def callback(self, interaction: discord.Interaction):
+        """Handle button click."""
+        content = self.read_function(self.file_info['path'])
         
-        if self.message:
-            try:
-                await self.message.edit(view=self)
-            except discord.NotFound:
-                pass
+        embed = discord.Embed(
+            title=f"{self.emoji} {self.file_info['display_name']}",
+            description=content,
+            color=self.embed_color
+        )
+        
+        # Create a new view with a back button
+        view = BackButtonView()
+        await interaction.response.edit_message(embed=embed, view=view)
+
+class BackButtonView(discord.ui.View):
+    """View with just a back button."""
+    
+    def __init__(self):
+        super().__init__(timeout=300)
+    
+    @discord.ui.button(label='← Back to Menu', style=discord.ButtonStyle.secondary)
+    async def back_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        """Go back to the file selection menu."""
+        embed = discord.Embed(
+            title="Session Expired",
+            description="Please use the command again to view the file selection menu.",
+            color=0x888888
+        )
+        await interaction.response.edit_message(embed=embed, view=None)
+    
+    async def on_timeout(self):
+        """Disable buttons when view times out."""
+        for item in self.children:
+            item.disabled = True
 
 async def setup(bot):
     """Setup function for the cog."""
