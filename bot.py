@@ -168,9 +168,6 @@ class PTFSBot(commands.Bot):
             if isinstance(data, dict) and data.get('t') in ['FLIGHT_PLAN', 'EVENT_FLIGHT_PLAN'] and 'd' in data:
                 flight_plan = data['d']
                 
-                # DEBUG MODE: Show ALL flight plans (no filtering)
-                self.logger.info(f"DEBUG: Flight plan filed - Real Callsign: {flight_plan.get('realcallsign')} - Pilot: {flight_plan.get('robloxName')}")
-                
                 # Create flight plan data structure using best available callsign
                 # Prefer realcallsign unless it's empty, just a symbol, or invalid
                 real_callsign = flight_plan.get('realcallsign', '')
@@ -182,24 +179,34 @@ class PTFSBot(commands.Bot):
                 else:
                     best_callsign = real_callsign
                 
-                flight_data = {
-                    'callsign': best_callsign,
-                    'pilot': flight_plan.get('robloxName', 'Unknown'),
-                    'aircraft': flight_plan.get('aircraft', 'Unknown'),
-                    'flightrules': flight_plan.get('flightrules', 'Unknown'),
-                    'departing': flight_plan.get('departing', 'Unknown'),
-                    'arriving': flight_plan.get('arriving', 'Unknown'),
-                    'route': flight_plan.get('route', 'N/A'),
-                    'flightlevel': flight_plan.get('flightlevel', 'Unknown'),
-                    'type': 'flightplan'
-                }
+                # Filter by approved airline callsigns
+                approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
+                callsign_upper = best_callsign.upper()
                 
-                # Parse and format the flight plan data
-                embed = format_flightplan_embed(flight_data)
-                
-                if embed:
-                    await self.flightplan_channel.send(embed=embed)
-                    self.logger.info(f"Posted flight plan: {flight_data['callsign']}")
+                # Check if callsign starts with any of the approved prefixes
+                if any(callsign_upper.startswith(prefix) for prefix in approved_callsigns):
+                    self.logger.info(f"Found approved flight plan - Callsign: {best_callsign} - Pilot: {flight_plan.get('robloxName')}")
+                    
+                    flight_data = {
+                        'callsign': best_callsign,
+                        'pilot': flight_plan.get('robloxName', 'Unknown'),
+                        'aircraft': flight_plan.get('aircraft', 'Unknown'),
+                        'flightrules': flight_plan.get('flightrules', 'Unknown'),
+                        'departing': flight_plan.get('departing', 'Unknown'),
+                        'arriving': flight_plan.get('arriving', 'Unknown'),
+                        'route': flight_plan.get('route', 'N/A'),
+                        'flightlevel': flight_plan.get('flightlevel', 'Unknown'),
+                        'type': 'flightplan'
+                    }
+                    
+                    # Parse and format the flight plan data
+                    embed = format_flightplan_embed(flight_data)
+                    
+                    if embed:
+                        await self.flightplan_channel.send(embed=embed)
+                        self.logger.info(f"Posted flight plan: {flight_data['callsign']}")
+                else:
+                    self.logger.debug(f"Skipping flight plan - callsign not approved: {best_callsign}")
                     
             # Also handle aircraft position data (for live tracking)
             elif isinstance(data, dict) and data.get('t') in ['ACFT_DATA', 'EVENT_ACFT_DATA'] and 'd' in data:
