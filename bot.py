@@ -118,6 +118,43 @@ class PTFSBot(commands.Bot):
             self.logger.error(f"Command error in {ctx.command}: {error}")
             await ctx.send("❌ An error occurred while executing the command.")
     
+    async def on_app_command_error(self, interaction: discord.Interaction, error: discord.app_commands.AppCommandError):
+        """Handle app command (slash command) errors."""
+        if isinstance(error, discord.app_commands.CommandOnCooldown):
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    f"⏰ Command is on cooldown. Try again in {error.retry_after:.2f} seconds.",
+                    ephemeral=True
+                )
+            else:
+                await interaction.followup.send(
+                    f"⏰ Command is on cooldown. Try again in {error.retry_after:.2f} seconds."
+                )
+        elif isinstance(error, discord.app_commands.MissingPermissions):
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    "❌ You don't have permission to use this command.",
+                    ephemeral=True
+                )
+            else:
+                await interaction.followup.send("❌ You don't have permission to use this command.")
+        elif isinstance(error, discord.errors.NotFound) and "Unknown interaction" in str(error):
+            # Handle interaction timeout gracefully
+            self.logger.warning(f"Interaction timeout for command: {interaction.command.name if interaction.command else 'unknown'}")
+        else:
+            # Log the error and try to respond
+            self.logger.error(f"App command error in {interaction.command.name if interaction.command else 'unknown'}: {error}")
+            try:
+                if not interaction.response.is_done():
+                    await interaction.response.send_message(
+                        "❌ An error occurred while executing the command.",
+                        ephemeral=True
+                    )
+                else:
+                    await interaction.followup.send("❌ An error occurred while executing the command.")
+            except Exception as e:
+                self.logger.error(f"Failed to send error response: {e}")
+    
     async def on_flightplan_data(self, data):
         """Handle incoming flightplan data from websocket."""
         if not self.flightplan_channel or not self.is_ready:

@@ -63,47 +63,54 @@ class RosterCog(commands.Cog):
     ])
     async def online_command(self, interaction: discord.Interaction, action: str = 'online'):
         """Log user online or offline."""
-        user_id = str(interaction.user.id)
-        user_mention = interaction.user.mention
-        current_time = self.get_current_timestamp()
-        
-        if action.lower() == 'online':
-            # Log user online
-            self.online_users[user_id] = {
-                'user_mention': user_mention,
-                'username': interaction.user.display_name,
-                'online_time': current_time,
-                'offline_time': '---'
-            }
+        try:
+            # Respond immediately to prevent timeout
+            user_id = str(interaction.user.id)
+            user_mention = interaction.user.mention
+            current_time = self.get_current_timestamp()
             
-            # Send silent response to user
-            await interaction.response.send_message(
-                f"✅ You've been logged online at {current_time}",
-                ephemeral=True
-            )
-            
-        else:  # offline
-            if user_id in self.online_users:
-                # Update offline time
-                self.online_users[user_id]['offline_time'] = current_time
+            if action.lower() == 'online':
+                # Log user online
+                self.online_users[user_id] = {
+                    'user_mention': user_mention,
+                    'username': interaction.user.display_name,
+                    'online_time': current_time,
+                    'offline_time': '---'
+                }
                 
-                # Send silent response to user
+                # Send immediate response
                 await interaction.response.send_message(
-                    f"✅ You've been logged offline at {current_time}",
+                    f"✅ You've been logged online at {current_time}",
                     ephemeral=True
                 )
-            else:
-                await interaction.response.send_message(
-                    "❌ You're not currently logged as online.",
-                    ephemeral=True
-                )
-                return
-        
-        # Save roster data
-        self.save_roster()
-        
-        # Update or create roster embed in channel
-        await self.update_roster_embed(interaction.guild)
+                
+            else:  # offline
+                if user_id in self.online_users:
+                    # Update offline time
+                    self.online_users[user_id]['offline_time'] = current_time
+                    
+                    # Send immediate response
+                    await interaction.response.send_message(
+                        f"✅ You've been logged offline at {current_time}",
+                        ephemeral=True
+                    )
+                else:
+                    await interaction.response.send_message(
+                        "❌ You're not currently logged as online.",
+                        ephemeral=True
+                    )
+                    return
+            
+            # Save roster data (do this after responding to prevent timeout)
+            self.save_roster()
+            
+            # Update or create roster embed in channel (also after responding)
+            await self.update_roster_embed(interaction.guild)
+            
+        except Exception as e:
+            self.logger.error(f"Error in online command: {e}")
+            if not interaction.response.is_done():
+                await interaction.response.send_message("❌ An error occurred while updating your status.", ephemeral=True)
     
     async def update_roster_embed(self, guild):
         """Update the roster embed in the designated channel."""
@@ -193,8 +200,17 @@ class RosterCog(commands.Cog):
     @app_commands.command(name='roster', description='Show the current online roster')
     async def show_roster(self, interaction: discord.Interaction):
         """Show the current roster."""
-        embed = self.create_roster_embed()
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        try:
+            # Defer the response to prevent timeout
+            await interaction.response.defer(ephemeral=True)
+            embed = self.create_roster_embed()
+            await interaction.followup.send(embed=embed)
+        except Exception as e:
+            self.logger.error(f"Error in roster command: {e}")
+            if not interaction.response.is_done():
+                await interaction.response.send_message("❌ An error occurred while loading the roster.", ephemeral=True)
+            else:
+                await interaction.followup.send("❌ An error occurred while loading the roster.")
     
     @app_commands.command(name='clear-roster', description='Clear your roster entry (Admin only)')
     async def clear_roster_entry(self, interaction: discord.Interaction, user: discord.Member = None):
