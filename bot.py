@@ -162,10 +162,10 @@ class PTFSBot(commands.Bot):
         
         try:
             # Check if callsign matches approved airlines before processing
-            callsign = data.get('callsign', '')
-            approved_callsigns = ['aSCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
+            callsign = data.get('callsign', '').upper()
+            approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
             
-            # Check if callsign starts with any of the approved prefixes
+            # Check if callsign starts with any of the approved prefixes (case-insensitive)
             if not any(callsign.startswith(prefix) for prefix in approved_callsigns):
                 self.logger.debug(f"Skipping flightplan - callsign not approved: {callsign}")
                 return
