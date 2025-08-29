@@ -167,6 +167,7 @@ class PTFSBot(commands.Bot):
             # Handle Flight Plan data (real flight plans with routes and real callsigns)
             if isinstance(data, dict) and data.get('t') in ['FLIGHT_PLAN', 'EVENT_FLIGHT_PLAN'] and 'd' in data:
                 flight_plan = data['d']
+                self.logger.info(f"DEBUG: Received flight plan - Type: {data.get('t')} - Raw data: {flight_plan}")
                 
                 # Create flight plan data structure using best available callsign
                 # Prefer realcallsign unless it's empty, just a symbol, or invalid
