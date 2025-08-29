@@ -5,6 +5,7 @@ Contains rules, help, training, and resources commands.
 
 import discord
 from discord.ext import commands
+from discord import app_commands
 from typing import Dict, List
 import json
 
@@ -170,11 +171,11 @@ class InfoCog(commands.Cog):
             "footer": "These resources are regularly updated. Bookmark this channel for quick access!"
         }
     
-    @commands.command(name='rules')
-    @commands.cooldown(1, 10, commands.BucketType.user)
-    async def show_rules(self, ctx):
+    @app_commands.command(name='rules', description='Display server rules')
+    @app_commands.checks.cooldown(1, 10)
+    async def show_rules(self, interaction: discord.Interaction):
         """Display server rules."""
-        log_command_usage(ctx, 'rules')
+        # log_command_usage(interaction, 'rules')
         
         embed = discord.Embed(
             title=self.rules_content["title"],
@@ -188,13 +189,21 @@ class InfoCog(commands.Cog):
         if self.rules_content["footer"]:
             embed.set_footer(text=self.rules_content["footer"])
         
-        await ctx.send(embed=embed)
+        await interaction.response.send_message(embed=embed)
     
-    @commands.command(name='help')
-    @commands.cooldown(1, 5, commands.BucketType.user)
-    async def help_command(self, ctx, section: str = None):
+    @app_commands.command(name='help', description='Display help information with navigation buttons')
+    @app_commands.describe(section='Choose a specific help section')
+    @app_commands.choices(section=[
+        app_commands.Choice(name='Flight Operations', value='flight_ops'),
+        app_commands.Choice(name='Statistics', value='statistics'),
+        app_commands.Choice(name='Training', value='training'),
+        app_commands.Choice(name='Commands', value='commands'),
+        app_commands.Choice(name='FAQ', value='faq')
+    ])
+    @app_commands.checks.cooldown(1, 5)
+    async def help_command(self, interaction: discord.Interaction, section: str = None):
         """Display help information with navigation buttons."""
-        log_command_usage(ctx, f'help {section or "main"}')
+        # log_command_usage(interaction, f'help {section or "main"}')
         
         if section and section in self.help_sections:
             section_data = self.help_sections[section]
@@ -211,8 +220,7 @@ class InfoCog(commands.Cog):
             # Add back button
             view = HelpNavigationView(self.help_sections)
             embed.set_footer(text="Use the buttons below to navigate or return to main menu")
-            message = await ctx.send(embed=embed, view=view)
-            view.message = message
+            await interaction.response.send_message(embed=embed, view=view)
         else:
             # Show main help menu
             main_data = self.help_sections["main"]
@@ -230,14 +238,13 @@ class InfoCog(commands.Cog):
                 )
             
             view = HelpNavigationView(self.help_sections)
-            message = await ctx.send(embed=embed, view=view)
-            view.message = message
+            await interaction.response.send_message(embed=embed, view=view)
     
-    @commands.command(name='training')
-    @commands.cooldown(1, 10, commands.BucketType.user)
-    async def show_training(self, ctx):
+    @app_commands.command(name='training', description='Display training resources')
+    @app_commands.checks.cooldown(1, 10)
+    async def show_training(self, interaction: discord.Interaction):
         """Display training resources."""
-        log_command_usage(ctx, 'training')
+        # log_command_usage(interaction, 'training')
         
         embed = discord.Embed(
             title=self.training_content["title"],
@@ -256,13 +263,13 @@ class InfoCog(commands.Cog):
         if self.training_content["footer"]:
             embed.set_footer(text=self.training_content["footer"])
         
-        await ctx.send(embed=embed)
+        await interaction.response.send_message(embed=embed)
     
-    @commands.command(name='resources')
-    @commands.cooldown(1, 10, commands.BucketType.user) 
-    async def show_resources(self, ctx):
+    @app_commands.command(name='resources', description='Display useful resources')
+    @app_commands.checks.cooldown(1, 10)
+    async def show_resources(self, interaction: discord.Interaction):
         """Display useful resources."""
-        log_command_usage(ctx, 'resources')
+        # log_command_usage(interaction, 'resources')
         
         embed = discord.Embed(
             title=self.resources_content["title"],
@@ -281,7 +288,7 @@ class InfoCog(commands.Cog):
         if self.resources_content["footer"]:
             embed.set_footer(text=self.resources_content["footer"])
         
-        await ctx.send(embed=embed)
+        await interaction.response.send_message(embed=embed)
 
 class HelpNavigationView(discord.ui.View):
     """View for help command navigation buttons."""

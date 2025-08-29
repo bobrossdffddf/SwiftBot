@@ -53,6 +53,13 @@ class PTFSBot(commands.Bot):
             except Exception as e:
                 self.logger.error(f"Failed to load cog {cog}: {e}")
         
+        # Sync slash commands
+        try:
+            synced = await self.tree.sync()
+            self.logger.info(f"Synced {len(synced)} slash commands")
+        except Exception as e:
+            self.logger.error(f"Failed to sync slash commands: {e}")
+        
         # Start background tasks
         self.websocket_monitor.start()
         
@@ -64,7 +71,7 @@ class PTFSBot(commands.Bot):
         # Set bot status
         activity = discord.Activity(
             type=discord.ActivityType.watching,
-            name=f"PTFS ATC24 flights | {self.config.COMMAND_PREFIX}help"
+            name=f"PTFS ATC24 flights | /help"
         )
         await self.change_presence(activity=activity, status=discord.Status.online)
         
