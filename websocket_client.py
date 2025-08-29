@@ -95,6 +95,9 @@ class WebSocketClient:
                     # Parse JSON message
                     data = json.loads(message)
                     
+                    # Debug logging to see what data is coming through
+                    self.logger.debug(f"Received WebSocket data type: {type(data)}")
+                    
                     # Call the data callback
                     if self.data_callback:
                         await self.data_callback(data)

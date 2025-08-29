@@ -157,27 +157,52 @@ class PTFSBot(commands.Bot):
     
     async def on_flightplan_data(self, data):
         """Handle incoming flightplan data from websocket."""
+        self.logger.debug(f"Processing flight data: {data}")
+        
         if not self.flightplan_channel or not self.is_ready:
+            self.logger.warning(f"Cannot process flight data - channel: {self.flightplan_channel}, ready: {self.is_ready}")
             return
         
         try:
-            # Check if callsign matches approved airlines before processing
-            callsign = data.get('callsign', '').upper()
-            approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
-            
-            # Check if callsign starts with any of the approved prefixes (case-insensitive)
-            if not any(callsign.startswith(prefix) for prefix in approved_callsigns):
-                self.logger.debug(f"Skipping flightplan - callsign not approved: {callsign}")
-                return
-            
-            # Parse and format the flightplan data
-            embed = format_flightplan_embed(data)
-            
-            if embed:
-                await self.flightplan_channel.send(embed=embed)
-                self.logger.debug(f"Posted flightplan update: {data.get('callsign', 'Unknown')}")
+            # Check if this is aircraft data with the new format: {"t": "ACFT_DATA", "d": {...}}
+            if isinstance(data, dict) and data.get('t') == 'ACFT_DATA' and 'd' in data:
+                flight_data_dict = data['d']
+                approved_callsigns = ['ASCL', 'SWQ', 'SFF', 'WFC', 'ITI', 'SWT']
+                
+                # Check each flight callsign in the data
+                for callsign, flight_info in flight_data_dict.items():
+                    if isinstance(flight_info, dict) and 'playerName' in flight_info:
+                        callsign_upper = callsign.upper()
+                        
+                        # Check if callsign starts with any of the approved prefixes (case-insensitive)
+                        if any(callsign_upper.startswith(prefix) for prefix in approved_callsigns):
+                            self.logger.info(f"Found approved flight: {callsign} - Pilot: {flight_info.get('playerName')}")
+                            
+                            # Create a simplified flight data structure
+                            flight_data = {
+                                'callsign': callsign,
+                                'pilot': flight_info.get('playerName', 'Unknown'),
+                                'aircraft': flight_info.get('aircraftType', 'Unknown'),
+                                'altitude': flight_info.get('altitude', 0),
+                                'speed': flight_info.get('speed', 0),
+                                'heading': flight_info.get('heading', 0),
+                                'onGround': flight_info.get('isOnGround', True)
+                            }
+                            
+                            # Parse and format the flight data
+                            embed = format_flightplan_embed(flight_data)
+                            
+                            if embed:
+                                await self.flightplan_channel.send(embed=embed)
+                                self.logger.info(f"Posted flight update: {callsign}")
+                        else:
+                            self.logger.debug(f"Skipping flight - callsign not approved: {callsign}")
+            else:
+                # Handle other data formats if they exist
+                self.logger.debug(f"Received non-aircraft data: {data.get('t', 'unknown type')}")
+                
         except Exception as e:
-            self.logger.error(f"Error processing flightplan data: {e}")
+            self.logger.error(f"Error processing flight data: {e}")
     
     @tasks.loop(seconds=30)
     async def websocket_monitor(self):
