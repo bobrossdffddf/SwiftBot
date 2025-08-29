@@ -63,7 +63,7 @@ class AdminCog(commands.Cog):
             await ctx.send(embed=embed)
     
     @admin_group.command(name='status', aliases=['stats'])
-    async def bot_status(self, ctx):
+    async def status_command(self, ctx):
         """Show bot status and statistics."""
         log_command_usage(ctx, 'admin status')
         
