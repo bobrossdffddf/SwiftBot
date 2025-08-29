@@ -4,6 +4,7 @@ Admin commands cog for PTFS ATC24 Discord Bot.
 
 import discord
 from discord.ext import commands
+from discord import app_commands
 import asyncio
 import sys
 import psutil
@@ -348,10 +349,17 @@ class AdminCog(commands.Cog):
             )
             await ctx.send(embed=embed)
     
-    @admin_group.command(name='set-flightplan-channel')
-    async def set_flightplan_channel(self, ctx, channel: discord.TextChannel):
+    @app_commands.command(name='set-flightplan-channel', description='Set the channel for flight plan updates (Admin only)')
+    @app_commands.describe(channel='The channel where flight plans will be posted')
+    async def set_flightplan_channel_slash(self, interaction: discord.Interaction, channel: discord.TextChannel):
         """Set the flight plan channel where flight updates will be posted."""
-        log_command_usage(ctx, f'admin set-flightplan-channel {channel.id}')
+        # Check if user is admin
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(
+                "❌ You don't have permission to use this command.",
+                ephemeral=True
+            )
+            return
         
         try:
             # Update the bot's flightplan channel
@@ -368,24 +376,49 @@ class AdminCog(commands.Cog):
             )
             
             # Send silent response
-            try:
-                await ctx.send(embed=embed, ephemeral=True)
-            except:
-                # Fallback for non-slash commands
-                await ctx.author.send(embed=embed)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            
+            self.logger.info(f"Flight plan channel set to #{channel.name} ({channel.id}) by {interaction.user}")
+            
+        except Exception as e:
+            self.logger.error(f"Error in set-flightplan-channel command: {e}")
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    f"❌ Failed to set flight plan channel: {str(e)}",
+                    ephemeral=True
+                )
+            else:
+                await interaction.followup.send(f"❌ Failed to set flight plan channel: {str(e)}")
+    
+    @admin_group.command(name='set-flightplan-channel')
+    async def set_flightplan_channel_prefix(self, ctx, channel: discord.TextChannel):
+        """Set the flight plan channel where flight updates will be posted (prefix version)."""
+        log_command_usage(ctx, f'admin set-flightplan-channel {channel.id}')
+        
+        try:
+            # Update the bot's flightplan channel
+            self.bot.flightplan_channel = channel
+            
+            # Save to persistent config
+            self.save_channel_setting('FLIGHTPLAN_CHANNEL_ID', channel.id)
+            
+            embed = discord.Embed(
+                title="✅ Flight Plan Channel Set",
+                description=f"Flight plan updates will now be posted in {channel.mention}\n\n"
+                           f"Setting has been saved permanently.",
+                color=self.config.EMBED_COLOR
+            )
+            
+            # Send DM to user for privacy
+            await ctx.author.send(embed=embed)
             
             self.logger.info(f"Flight plan channel set to #{channel.name} ({channel.id}) by {ctx.author}")
             
         except Exception as e:
-            embed = discord.Embed(
-                title="❌ Error Setting Channel",
-                description=f"Failed to set flight plan channel: {str(e)}",
-                color=self.config.ERROR_COLOR
-            )
             try:
-                await ctx.send(embed=embed, ephemeral=True)
+                await ctx.author.send(f"❌ Failed to set flight plan channel: {str(e)}")
             except:
-                await ctx.author.send(embed=embed)
+                pass
             log_error_with_context(self.logger, e, "Failed to set flight plan channel")
     
     def save_channel_setting(self, key: str, value: int):
