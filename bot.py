@@ -171,9 +171,19 @@ class PTFSBot(commands.Bot):
                 # DEBUG MODE: Show ALL flight plans (no filtering)
                 self.logger.info(f"DEBUG: Flight plan filed - Real Callsign: {flight_plan.get('realcallsign')} - Pilot: {flight_plan.get('robloxName')}")
                 
-                # Create flight plan data structure using real callsign and route
+                # Create flight plan data structure using best available callsign
+                # Prefer realcallsign unless it's empty, just a symbol, or invalid
+                real_callsign = flight_plan.get('realcallsign', '')
+                regular_callsign = flight_plan.get('callsign', 'Unknown')
+                
+                # Use regular callsign if realcallsign is empty, just symbols, or too short
+                if not real_callsign or real_callsign in ['/', '-', '_', ''] or len(real_callsign.strip()) < 2:
+                    best_callsign = regular_callsign
+                else:
+                    best_callsign = real_callsign
+                
                 flight_data = {
-                    'callsign': flight_plan.get('realcallsign', flight_plan.get('callsign', 'Unknown')),
+                    'callsign': best_callsign,
                     'pilot': flight_plan.get('robloxName', 'Unknown'),
                     'aircraft': flight_plan.get('aircraft', 'Unknown'),
                     'flightrules': flight_plan.get('flightrules', 'Unknown'),
