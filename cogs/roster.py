@@ -146,8 +146,13 @@ class RosterCog(commands.Cog):
         """Create the roster embed."""
         embed = discord.Embed(
             title="📋 PTFS ATC24 Online Roster",
-            description="Current online staff and pilots\n\n**YOU MAY LEAVE YOUR OFFLINE TIME AS THREE DASHES AND COME BACK TO LOG YOURSELF OFF LATER.**\n\nExample: @SwiftXR ON2504172258Z ---\n\n**[Ping Yourself]**\nON[YY/MM/DD/XXXXZ]\nOFF[YY/MM/DD/XXXXZ]",
-            color=self.config.EMBED_COLOR,
+            description="🔴 **LIVE ROSTER** • Real-time staff and pilot status\n\n"
+                       "💡 **How to use:**\n"
+                       "• Use `/online` to log yourself online\n"
+                       "• Use `/online offline` when you go offline\n"
+                       "• You can log offline later if needed\n\n"
+                       "📝 **Format:** @Username ON[TIME] [OFFLINE_TIME]",
+            color=0x00ff41,  # Bright green
             timestamp=datetime.utcnow()
         )
         
@@ -182,6 +187,11 @@ class RosterCog(commands.Cog):
                     online_time = data['online_time']
                     online_text += f"{user_mention} ON{online_time} ---\n"
                 
+                # Limit text length to prevent embed issues
+                if len(online_text) > 1020:
+                    lines = online_text.strip().split('\n')
+                    online_text = '\n'.join(lines[:10]) + f'\n*... and {len(lines)-10} more online*'
+                
                 embed.add_field(
                     name="🟢 Currently Online",
                     value=online_text,
@@ -202,13 +212,26 @@ class RosterCog(commands.Cog):
                     offline_time = data['offline_time']
                     offline_text += f"{user_mention} ON{online_time} {offline_time}\n"
                 
+                # Limit offline list to most recent 10
+                if len(offline_text) > 1020:
+                    lines = offline_text.strip().split('\n')
+                    offline_text = '\n'.join(lines[:10]) + f'\n*... and {len(lines)-10} more offline*'
+                
                 embed.add_field(
                     name="🔴 Recently Offline",
                     value=offline_text,
                     inline=False
                 )
         
-        embed.set_footer(text="Use /online to log yourself online/offline")
+        # Add statistics footer
+        total_users = len(self.online_users)
+        online_count = len([u for u in self.online_users.values() if u['offline_time'] == '---'])
+        offline_count = total_users - online_count
+        
+        embed.set_footer(
+            text=f"📊 {online_count} online • {offline_count} offline • Use /online to update status",
+            icon_url=self.bot.user.display_avatar.url
+        )
         return embed
     
     @app_commands.command(name='roster', description='Show the current online roster')
@@ -277,9 +300,94 @@ class RosterCog(commands.Cog):
             ephemeral=True
         )
         
+        # Save channel setting to persistent storage
+        admin_cog = self.bot.get_cog('AdminCog')
+        if admin_cog:
+            admin_cog.save_channel_setting('ROSTER_CHANNEL_ID', channel.id)
+        
         # Post initial roster embed in the channel
         embed = self.create_roster_embed()
         await channel.send(embed=embed)
+    
+    @app_commands.command(name='force-offline', description='Force a user offline (Staff only)')
+    @app_commands.describe(user='User to force offline')
+    async def force_offline(self, interaction: discord.Interaction, user: discord.Member):
+        """Force a user offline (Staff only)."""
+        # Check if user has admin or staff permissions
+        if not (interaction.user.guild_permissions.administrator or 
+                any(role.name.lower() in ['staff', 'moderator', 'admin'] for role in interaction.user.roles)):
+            await interaction.response.send_message(
+                "❌ You don't have permission to use this command.",
+                ephemeral=True
+            )
+            return
+        
+        user_id = str(user.id)
+        current_time = self.get_current_timestamp()
+        
+        if user_id in self.online_users:
+            # Force user offline
+            self.online_users[user_id]['offline_time'] = current_time
+            self.save_roster()
+            
+            embed = discord.Embed(
+                title="✅ User Forced Offline",
+                description=f"{user.mention} has been forced offline by {interaction.user.mention}",
+                color=self.config.WARNING_COLOR
+            )
+            
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            
+            # Update roster embed
+            await self.update_roster_embed(interaction.guild)
+            
+            self.logger.info(f"User {user} forced offline by {interaction.user}")
+        else:
+            await interaction.response.send_message(
+                f"❌ {user.mention} is not currently logged as online.",
+                ephemeral=True
+            )
+    
+    @app_commands.command(name='roster-stats', description='Show roster statistics (Staff only)')
+    async def roster_stats(self, interaction: discord.Interaction):
+        """Show detailed roster statistics."""
+        # Check if user has admin or staff permissions
+        if not (interaction.user.guild_permissions.administrator or 
+                any(role.name.lower() in ['staff', 'moderator', 'admin'] for role in interaction.user.roles)):
+            await interaction.response.send_message(
+                "❌ You don't have permission to use this command.",
+                ephemeral=True
+            )
+            return
+        
+        embed = discord.Embed(
+            title="📊 Roster Statistics",
+            color=self.config.EMBED_COLOR,
+            timestamp=datetime.utcnow()
+        )
+        
+        total_users = len(self.online_users)
+        online_users = {k: v for k, v in self.online_users.items() if v['offline_time'] == '---'}
+        offline_users = {k: v for k, v in self.online_users.items() if v['offline_time'] != '---'}
+        
+        embed.add_field(
+            name="📈 Overview",
+            value=f"**Total Registered:** {total_users}\n"
+                 f"**Currently Online:** {len(online_users)}\n"
+                 f"**Recently Offline:** {len(offline_users)}",
+            inline=True
+        )
+        
+        # Most active users (by login frequency)
+        if self.online_users:
+            embed.add_field(
+                name="🏆 Most Recent Activity",
+                value="\n".join([f"<@{uid}>" for uid in list(self.online_users.keys())[:5]]),
+                inline=True
+            )
+        
+        embed.set_footer(text="Staff command • Use /force-offline to manage users")
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
 async def setup(bot):
     """Setup function for the cog."""

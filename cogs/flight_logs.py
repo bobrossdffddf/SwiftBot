@@ -72,6 +72,17 @@ class FlightLogsCog(commands.Cog):
         user_logs = self.flight_logs.get(user_id, {}).get('flights', [])
         return len(user_logs)
     
+    def create_progress_bar(self, current: int, target: int, length: int = 10) -> str:
+        """Create a visual progress bar."""
+        if target <= 0:
+            return "[" + "█" * length + "]"
+        
+        progress = min(current / target, 1.0)
+        filled = int(progress * length)
+        empty = length - filled
+        
+        return "[" + "█" * filled + "░" * empty + "]"
+    
     @app_commands.command(name='log-flight', description='Log a completed flight')
     @app_commands.describe(
         departure='Departure airport (ICAO code)',
@@ -152,17 +163,18 @@ class FlightLogsCog(commands.Cog):
             # Create success embed
             embed = discord.Embed(
                 title="✅ Flight Logged Successfully",
-                color=self.config.EMBED_COLOR,
+                description="🛫 Your flight has been recorded in the system",
+                color=0x00ff41,  # Bright green
                 timestamp=datetime.utcnow()
             )
             
             embed.add_field(
                 name="✈️ Flight Details",
-                value=f"**Route:** {departure} → {arrival}\n"
-                     f"**Aircraft:** {aircraft}\n"
-                     f"**Duration:** {duration} minutes\n"
-                     f"**Callsign:** {flight_entry['callsign']}\n"
-                     f"**Route:** {route}",
+                value=f"🛫 **Route:** {departure} → {arrival}\n"
+                     f"✈️ **Aircraft:** {aircraft}\n"
+                     f"⏱️ **Duration:** {duration} minutes\n"
+                     f"📡 **Callsign:** {flight_entry['callsign']}\n"
+                     f"🗺️ **Route:** {route}",
                 inline=False
             )
             
@@ -171,18 +183,20 @@ class FlightLogsCog(commands.Cog):
             
             embed.add_field(
                 name="📊 Your Statistics",
-                value=f"**Total Flights:** {total_flights}\n"
-                     f"**Total Hours:** {total_hours:.1f}",
+                value=f"🛩️ **Total Flights:** {total_flights}\n"
+                     f"⏰ **Total Hours:** {total_hours:.1f}\n"
+                     f"📈 **Average Flight:** {total_hours/total_flights*60:.0f} min" if total_flights > 0 else "N/A",
                 inline=True
             )
             
             # Check next milestone
             next_milestone = self.get_next_milestone(user_id)
             if next_milestone:
+                progress_bar = self.create_progress_bar(total_flights, next_milestone['flights'])
                 embed.add_field(
                     name="🎯 Next Milestone",
-                    value=f"**{next_milestone['flights']} flights** → {next_milestone['role_name']}\n"
-                         f"Progress: {total_flights}/{next_milestone['flights']}",
+                    value=f"🏆 **{next_milestone['flights']} flights** → {next_milestone['role_name']}\n"
+                         f"📊 {progress_bar} {total_flights}/{next_milestone['flights']}",
                     inline=True
                 )
             

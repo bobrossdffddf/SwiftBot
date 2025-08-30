@@ -1,0 +1,30 @@
+{
+  "848356730256883744": {
+    "username": "Wacko",
+    "user_mention": "<@848356730256883744>",
+    "total_flights": 2,
+    "total_hours": 0.43333333333333335,
+    "flights": [
+      {
+        "departure": "ITKO",
+        "arrival": "IRFD",
+        "aircraft": "B737",
+        "duration": 13,
+        "route": "Direct",
+        "callsign": "Sigma2",
+        "logged_time": "2025-08-30T17:42:13.908801+00:00",
+        "distance": 900
+      },
+      {
+        "departure": "ITKO",
+        "arrival": "IRFD",
+        "aircraft": "B737",
+        "duration": 13,
+        "route": "Direct",
+        "callsign": "Sigma2",
+        "logged_time": "2025-08-30T17:43:07.213550+00:00",
+        "distance": 900
+      }
+    ]
+  }
+}
