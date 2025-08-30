@@ -160,7 +160,7 @@ class FlightDashboardCog(commands.Cog):
                 embed.add_field(
                     name="🕒 **Latest Activity**",
                     value=f"✈️ **{recent_flight.get('callsign', 'Unknown')}**\n"
-                         f"📍 {recent_flight.get('departing', '???')} → {recent_flight.get('arriving', '???')}\n"
+                         f"📍 {recent_flight.get('departing', recent_flight.get('departure', '???'))} → {recent_flight.get('arriving', recent_flight.get('arrival', '???'))}\n"
                          f"{time_text}",
                     inline=True
                 )
@@ -171,8 +171,9 @@ class FlightDashboardCog(commands.Cog):
                 display_count = min(8, len(sorted_flights))  # Show max 8 flights
                 
                 for i, (callsign, flight) in enumerate(sorted_flights[:display_count]):
-                    departure = flight.get('departing', '???')
-                    arrival = flight.get('arriving', '???')
+                    # Handle both departing/arriving and departure/arrival field names
+                    departure = flight.get('departing', flight.get('departure', '???'))
+                    arrival = flight.get('arriving', flight.get('arrival', '???'))
                     aircraft = flight.get('aircraft', '???')
                     pilot = flight.get('pilot', 'Unknown')
                     
@@ -211,15 +212,18 @@ class FlightDashboardCog(commands.Cog):
     
     async def update_all_dashboards(self):
         """Update all dashboard messages immediately."""
+        self.logger.debug(f"Updating {len(self.dashboard_messages)} dashboard(s)")
         for guild_id, message in list(self.dashboard_messages.items()):
             try:
                 embed = self.create_dashboard_embed()
                 await message.edit(embed=embed)
+                self.logger.debug(f"Dashboard updated for guild {guild_id}")
             except discord.NotFound:
                 # Dashboard message was deleted
                 del self.dashboard_messages[guild_id]
                 if guild_id in self.dashboard_channels:
                     del self.dashboard_channels[guild_id]
+                self.logger.warning(f"Dashboard message deleted for guild {guild_id}")
             except Exception as e:
                 self.logger.error(f"Failed to update dashboard for guild {guild_id}: {e}")
     

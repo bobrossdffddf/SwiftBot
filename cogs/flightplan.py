@@ -301,13 +301,15 @@ class FlightplanCog(commands.Cog):
             if existing_flight:
                 # Update existing flight
                 existing_flight.update(flight_data)
+                self.logger.debug(f"Updated existing flight: {callsign}")
             else:
                 # New flight
                 flight_data['filed_time'] = now.replace(tzinfo=timezone.utc)
                 self.active_flights[callsign] = flight_data
-                self.logger.info(f"New flight added: {callsign}")
+                self.logger.info(f"New flight added: {callsign} - Total active flights: {len(self.active_flights)}")
             
             # Trigger dashboard update immediately
+            self.logger.debug(f"Triggering dashboard update for {callsign}")
             self._trigger_dashboard_update()
             
             # Check if flight is completed
