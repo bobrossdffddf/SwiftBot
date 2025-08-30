@@ -17,59 +17,7 @@ class SuggestionsCog(commands.Cog):
         self.logger = self.bot.logger
         self.config = bot.config
     
-    @app_commands.command(name='features', description='View all available bot features and commands')
-    async def show_features(self, interaction: discord.Interaction):
-        """Show all available bot features."""
-        embed = discord.Embed(
-            title="🚀 PTFS ATC24 Bot Features",
-            description="Complete list of available features and commands",
-            color=0x00ff41,
-            timestamp=datetime.utcnow()
-        )
-        
-        # Flight Operations
-        embed.add_field(
-            name="✈️ Flight Operations",
-            value="• `/log-flight` - Log completed flights\n"
-                 "• `/flight-stats` - View flight statistics\n"
-                 "• `/flight-dashboard` - Live flight tracking\n"
-                 "• `/flight-activity` - Flight activity report",
-            inline=False
-        )
-        
-        # Roster Management
-        embed.add_field(
-            name="📋 Roster Management",
-            value="• `/online` - Log yourself online/offline\n"
-                 "• `/roster` - View current roster\n"
-                 "• `/force-offline` - Force user offline (Staff)\n"
-                 "• `/roster-stats` - Roster statistics (Staff)",
-            inline=False
-        )
-        
-        # Admin Commands
-        embed.add_field(
-            name="🔧 Admin Commands",
-            value="• `/set-channel` - Configure bot channels\n"
-                 "• `/set-role-reward` - Configure flight rewards\n"
-                 "• `/role-rewards` - View reward settings\n"
-                 "• `/clear-roster` - Clear roster entries",
-            inline=False
-        )
-        
-        # Upcoming Features
-        embed.add_field(
-            name="🔮 Suggested Future Features",
-            value="• Weather integration for airports\n"
-                 "• Flight plan filing system\n"
-                 "• ATC shift scheduling\n"
-                 "• Pilot certification tracking\n"
-                 "• Event management system",
-            inline=False
-        )
-        
-        embed.set_footer(text="Use the commands to explore all features!")
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+    
     
     @app_commands.command(name='suggest-feature', description='Suggest a new feature for the bot')
     @app_commands.describe(feature='Your feature suggestion')
@@ -129,7 +77,7 @@ class SuggestionsCog(commands.Cog):
         
         embed.add_field(
             name="📚 Need More Help?",
-            value="Use `/features` to see all available commands",
+            value="Use `/help` to see available help topics",
             inline=False
         )
         
