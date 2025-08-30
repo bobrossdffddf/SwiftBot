@@ -344,7 +344,10 @@ class FlightplanCog(commands.Cog):
             dashboard_cog = self.bot.get_cog('FlightDashboardCog')
             if dashboard_cog:
                 # Schedule the update to run
-                self.bot.loop.create_task(dashboard_cog.update_all_dashboards())
+                asyncio.create_task(dashboard_cog.update_all_dashboards())
+                self.logger.debug("Dashboard update triggered")
+            else:
+                self.logger.warning("FlightDashboardCog not found for update")
         except Exception as e:
             self.logger.error(f"Failed to trigger dashboard update: {e}")
 
@@ -352,7 +355,7 @@ class FlightplanCog(commands.Cog):
     async def cleanup_old_flights(self):
         """Clean up old inactive flights."""
         # Remove flights after 20 minutes of inactivity
-        cutoff_time = datetime.utcnow() - timedelta(minutes=20)
+        cutoff_time = datetime.utcnow().replace(tzinfo=timezone.utc) - timedelta(minutes=20)
         
         flights_to_remove = []
         for callsign, flight in self.active_flights.items():
