@@ -370,9 +370,9 @@ class AdminCog(commands.Cog):
                 return
             
             if channel_type == 'flightplan':
-                # Update the bot's flightplan channel
-                self.bot.flightplan_channel = channel
-                self.save_channel_setting('FLIGHTPLAN_CHANNEL_ID', channel.id)
+                # Update the bot's flightplan channel for this guild
+                self.bot.flightplan_channels[interaction.guild.id] = channel
+                self.save_channel_setting(f'FLIGHTPLAN_CHANNEL_ID_{interaction.guild.id}', channel.id)
                 
                 embed = discord.Embed(
                     title="✅ Flight Plan Channel Set",
@@ -410,11 +410,11 @@ class AdminCog(commands.Cog):
         log_command_usage(ctx, f'admin set-flightplan-channel {channel.id}')
         
         try:
-            # Update the bot's flightplan channel
-            self.bot.flightplan_channel = channel
+            # Update the bot's flightplan channel for this guild
+            self.bot.flightplan_channels[ctx.guild.id] = channel
             
             # Save to persistent config
-            self.save_channel_setting('FLIGHTPLAN_CHANNEL_ID', channel.id)
+            self.save_channel_setting(f'FLIGHTPLAN_CHANNEL_ID_{ctx.guild.id}', channel.id)
             
             embed = discord.Embed(
                 title="✅ Flight Plan Channel Set",

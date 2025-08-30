@@ -22,10 +22,8 @@ class FlightDashboardCog(commands.Cog):
         self.config = bot.config
         
         # Dashboard tracking
-        self.dashboard_message = None
-        self.dashboard_channel = None
-        self.active_flights = {}
-        self.flight_history = []
+        self.dashboard_messages = {}  # Store per-guild dashboard messages
+        self.dashboard_channels = {}  # Store per-guild dashboard channels
         
         # Start dashboard update task
         self.update_dashboard.start()
@@ -46,7 +44,8 @@ class FlightDashboardCog(commands.Cog):
             return
         
         target_channel = channel or interaction.channel
-        self.dashboard_channel = target_channel
+        guild_id = interaction.guild.id
+        self.dashboard_channels[guild_id] = target_channel
         
         # Create initial dashboard
         embed = self.create_dashboard_embed()
@@ -58,13 +57,13 @@ class FlightDashboardCog(commands.Cog):
                 if (message.author == self.bot.user and 
                     message.embeds and 
                     "Flight Dashboard" in message.embeds[0].title):
-                    self.dashboard_message = message
+                    self.dashboard_messages[guild_id] = message
                     await message.edit(embed=embed)
                     found_existing = True
                     break
             
             if not found_existing:
-                self.dashboard_message = await target_channel.send(embed=embed)
+                self.dashboard_messages[guild_id] = await target_channel.send(embed=embed)
             
             await interaction.response.send_message(
                 f"✅ Flight dashboard {'updated' if found_existing else 'created'} in {target_channel.mention}",
@@ -198,16 +197,17 @@ class FlightDashboardCog(commands.Cog):
     @tasks.loop(seconds=30)
     async def update_dashboard(self):
         """Update the dashboard every 30 seconds."""
-        if self.dashboard_message and self.dashboard_channel:
+        for guild_id, message in list(self.dashboard_messages.items()):
             try:
                 embed = self.create_dashboard_embed()
-                await self.dashboard_message.edit(embed=embed)
+                await message.edit(embed=embed)
             except discord.NotFound:
                 # Dashboard message was deleted
-                self.dashboard_message = None
-                self.dashboard_channel = None
+                del self.dashboard_messages[guild_id]
+                if guild_id in self.dashboard_channels:
+                    del self.dashboard_channels[guild_id]
             except Exception as e:
-                self.logger.error(f"Failed to update dashboard: {e}")
+                self.logger.error(f"Failed to update dashboard for guild {guild_id}: {e}")
     
     @update_dashboard.before_loop
     async def before_dashboard_update(self):

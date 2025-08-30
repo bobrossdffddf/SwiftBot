@@ -31,7 +31,7 @@ class PTFSBot(commands.Bot):
         self.config = config
         self.logger = logging.getLogger(__name__)
         self.websocket_client = None
-        self.flightplan_channel = None
+        self.flightplan_channels = {}  # Store per-guild channels
         self.is_ready = False
         
     async def setup_hook(self):
@@ -79,13 +79,8 @@ class PTFSBot(commands.Bot):
         )
         await self.change_presence(activity=activity, status=discord.Status.online)
         
-        # Get flightplan channel
-        if self.config.FLIGHTPLAN_CHANNEL_ID:
-            self.flightplan_channel = self.get_channel(self.config.FLIGHTPLAN_CHANNEL_ID)
-            if self.flightplan_channel:
-                self.logger.info(f"Flightplan channel set: #{self.flightplan_channel.name}")
-            else:
-                self.logger.warning(f"Flightplan channel not found: {self.config.FLIGHTPLAN_CHANNEL_ID}")
+        # Get flightplan channels for all guilds
+        await self.load_guild_channels()
         
         # Initialize websocket client
         if self.config.WEBSOCKET_URL:
@@ -98,6 +93,39 @@ class PTFSBot(commands.Bot):
         
         self.is_ready = True
         self.logger.info("Bot is fully ready and operational")
+    
+    async def load_guild_channels(self):
+        """Load flightplan channels for all guilds."""
+        try:
+            import json
+            import os
+            
+            # Load settings from bot_settings.json
+            settings_file = 'bot_settings.json'
+            if os.path.exists(settings_file):
+                with open(settings_file, 'r') as f:
+                    settings = json.load(f)
+                
+                # Check for guild-specific channels
+                for guild in self.guilds:
+                    guild_key = f'FLIGHTPLAN_CHANNEL_ID_{guild.id}'
+                    if guild_key in settings:
+                        channel_id = settings[guild_key]
+                        channel = self.get_channel(channel_id)
+                        if channel:
+                            self.flightplan_channels[guild.id] = channel
+                            self.logger.info(f"Flightplan channel set for {guild.name}: #{channel.name}")
+                
+                # Fallback to global setting
+                if 'FLIGHTPLAN_CHANNEL_ID' in settings and not self.flightplan_channels:
+                    channel_id = settings['FLIGHTPLAN_CHANNEL_ID']
+                    channel = self.get_channel(channel_id)
+                    if channel:
+                        self.flightplan_channels[channel.guild.id] = channel
+                        self.logger.info(f"Global flightplan channel set: #{channel.name}")
+            
+        except Exception as e:
+            self.logger.error(f"Error loading guild channels: {e}")
         
     async def on_message(self, message):
         """Handle incoming messages."""
@@ -162,8 +190,8 @@ class PTFSBot(commands.Bot):
         """Handle incoming flightplan data from websocket."""
         self.logger.debug(f"Processing flight data: {data}")
         
-        if not self.flightplan_channel or not self.is_ready:
-            self.logger.warning(f"Cannot process flight data - channel: {self.flightplan_channel}, ready: {self.is_ready}")
+        if not self.flightplan_channels or not self.is_ready:
+            self.logger.warning(f"Cannot process flight data - channels: {len(self.flightplan_channels)}, ready: {self.is_ready}")
             return
         
         try:
@@ -204,8 +232,22 @@ class PTFSBot(commands.Bot):
                     embed = format_flightplan_embed(flight_data)
                     
                     if embed:
-                        await self.flightplan_channel.send(embed=embed)
-                        self.logger.info(f"Posted flight plan: {flight_data['callsign']}")
+                        # Send to all configured flightplan channels
+                        posted_count = 0
+                        for guild_id, channel in self.flightplan_channels.items():
+                            try:
+                                await channel.send(embed=embed)
+                                posted_count += 1
+                            except Exception as e:
+                                self.logger.error(f"Failed to post to {channel.guild.name}: {e}")
+                        
+                        if posted_count > 0:
+                            self.logger.info(f"Posted flight plan: {flight_data['callsign']} to {posted_count} servers")
+                        
+                        # Update flightplan cog with flight data
+                        flightplan_cog = self.get_cog('FlightplanCog')
+                        if flightplan_cog:
+                            flightplan_cog.update_flight_data(flight_data)
                 else:
                     self.logger.debug(f"Skipping flight plan - filed callsign not approved: {filed_callsign}")
                     
