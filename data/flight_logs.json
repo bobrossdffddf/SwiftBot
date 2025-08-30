@@ -2,8 +2,8 @@
   "848356730256883744": {
     "username": "Wacko",
     "user_mention": "<@848356730256883744>",
-    "total_flights": 2,
-    "total_hours": 0.43333333333333335,
+    "total_flights": 3,
+    "total_hours": 0.6833333333333333,
     "flights": [
       {
         "departure": "ITKO",
@@ -24,6 +24,16 @@
         "callsign": "Sigma2",
         "logged_time": "2025-08-30T17:43:07.213550+00:00",
         "distance": 900
+      },
+      {
+        "departure": "IPPH",
+        "arrival": "ITKO",
+        "aircraft": "737",
+        "duration": 15,
+        "route": "Direct",
+        "callsign": "SWA233",
+        "logged_time": "2025-08-30T18:17:03.918219+00:00",
+        "distance": 857
       }
     ]
   }
