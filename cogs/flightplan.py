@@ -348,10 +348,11 @@ class FlightplanCog(commands.Cog):
         except Exception as e:
             self.logger.error(f"Failed to trigger dashboard update: {e}")
 
-    @tasks.loop(minutes=30)
+    @tasks.loop(minutes=5)
     async def cleanup_old_flights(self):
         """Clean up old inactive flights."""
-        cutoff_time = datetime.utcnow() - timedelta(hours=6)
+        # Remove flights after 20 minutes of inactivity
+        cutoff_time = datetime.utcnow() - timedelta(minutes=20)
         
         flights_to_remove = []
         for callsign, flight in self.active_flights.items():
@@ -360,7 +361,7 @@ class FlightplanCog(commands.Cog):
                 flights_to_remove.append(callsign)
         
         for callsign in flights_to_remove:
-            self.logger.info(f"Removing inactive flight: {callsign}")
+            self.logger.info(f"Removing inactive flight after 20 minutes: {callsign}")
             self.complete_flight(callsign)
     
     @cleanup_old_flights.before_loop
