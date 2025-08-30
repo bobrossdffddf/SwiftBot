@@ -92,7 +92,11 @@ class FlightDashboardCog(commands.Cog):
         
         # Get active flights from the flightplan cog
         flightplan_cog = self.bot.get_cog('FlightplanCog')
-        if flightplan_cog and flightplan_cog.active_flights:
+        self.logger.debug(f"Dashboard debug - Flightplan cog: {flightplan_cog is not None}")
+        if flightplan_cog:
+            self.logger.debug(f"Dashboard debug - Active flights: {len(flightplan_cog.active_flights) if hasattr(flightplan_cog, 'active_flights') else 'No active_flights attr'}")
+        
+        if flightplan_cog and hasattr(flightplan_cog, 'active_flights') and flightplan_cog.active_flights:
             active_flights = flightplan_cog.active_flights
             
             # Sort flights by departure time/last update
@@ -191,6 +195,8 @@ class FlightDashboardCog(commands.Cog):
                     value=flights_text or "No active flights",
                     inline=False
                 )
+            
+            self.logger.debug(f"Dashboard showing {total_active} flights")
         else:
             embed.add_field(
                 name="📊 **Flight Overview**",

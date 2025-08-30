@@ -293,7 +293,7 @@ class FlightplanCog(commands.Cog):
                 self.last_update_time = now
             
             # Add timestamp with timezone
-            flight_data['last_update'] = now.replace(tzinfo=datetime.timezone.utc)
+            flight_data['last_update'] = now.replace(tzinfo=timezone.utc)
             
             # Check if flight already exists
             existing_flight = self.active_flights.get(callsign)
@@ -303,7 +303,7 @@ class FlightplanCog(commands.Cog):
                 existing_flight.update(flight_data)
             else:
                 # New flight
-                flight_data['filed_time'] = now.replace(tzinfo=datetime.timezone.utc)
+                flight_data['filed_time'] = now.replace(tzinfo=timezone.utc)
                 self.active_flights[callsign] = flight_data
                 self.logger.info(f"New flight added: {callsign}")
             
@@ -319,7 +319,7 @@ class FlightplanCog(commands.Cog):
         """Move flight from active to history."""
         if callsign in self.active_flights:
             flight = self.active_flights.pop(callsign)
-            flight['completed_time'] = datetime.utcnow().replace(tzinfo=datetime.timezone.utc)
+            flight['completed_time'] = datetime.utcnow().replace(tzinfo=timezone.utc)
             
             # Add to history
             self.flight_history.append(flight)
