@@ -25,7 +25,7 @@ class FlightDashboardCog(commands.Cog):
         self.dashboard_messages = {}  # Store per-guild dashboard messages
         self.dashboard_channels = {}  # Store per-guild dashboard channels
         
-        # Start dashboard update task
+        # Start dashboard update task (backup timer)
         self.update_dashboard.start()
     
     def cog_unload(self):
@@ -110,7 +110,6 @@ class FlightDashboardCog(commands.Cog):
             # Statistics
             total_active = len(active_flights)
             airlines = set()
-            airports = set()
             
             for _, flight in active_flights.items():
                 # Extract airline from callsign
@@ -118,16 +117,12 @@ class FlightDashboardCog(commands.Cog):
                 if '-' in callsign:
                     airline = callsign.split('-')[0]
                     airlines.add(airline)
-                
-                airports.add(flight.get('departing', ''))
-                airports.add(flight.get('arriving', ''))
             
             # Overview field
             embed.add_field(
                 name="📊 **Flight Overview**",
                 value=f"🟢 **Active Flights:** {total_active}\n"
-                     f"🏢 **Airlines Operating:** {len(airlines)}\n"
-                     f"🛬 **Airports Active:** {len(airports)}",
+                     f"🏢 **Airlines Operating:** {len(airlines)}",
                 inline=True
             )
             
@@ -214,9 +209,8 @@ class FlightDashboardCog(commands.Cog):
         
         return embed
     
-    @tasks.loop(seconds=30)
-    async def update_dashboard(self):
-        """Update the dashboard every 30 seconds."""
+    async def update_all_dashboards(self):
+        """Update all dashboard messages immediately."""
         for guild_id, message in list(self.dashboard_messages.items()):
             try:
                 embed = self.create_dashboard_embed()
@@ -228,6 +222,11 @@ class FlightDashboardCog(commands.Cog):
                     del self.dashboard_channels[guild_id]
             except Exception as e:
                 self.logger.error(f"Failed to update dashboard for guild {guild_id}: {e}")
+    
+    @tasks.loop(minutes=5)
+    async def update_dashboard(self):
+        """Backup update every 5 minutes (main updates happen on flight events)."""
+        await self.update_all_dashboards()
     
     @update_dashboard.before_loop
     async def before_dashboard_update(self):

@@ -307,10 +307,15 @@ class FlightplanCog(commands.Cog):
                 self.active_flights[callsign] = flight_data
                 self.logger.info(f"New flight added: {callsign}")
             
+            # Trigger dashboard update immediately
+            self._trigger_dashboard_update()
+            
             # Check if flight is completed
             status = flight_data.get('status', '').lower()
             if status in ['arrived', 'completed', 'cancelled']:
                 self.complete_flight(callsign)
+                # Trigger dashboard update for completed flight
+                self._trigger_dashboard_update()
             
         except Exception as e:
             log_error_with_context(self.logger, e, "Error updating flight data")
@@ -329,7 +334,20 @@ class FlightplanCog(commands.Cog):
                 self.flight_history = self.flight_history[-100:]
             
             self.logger.info(f"Flight completed: {callsign}")
+            # Trigger dashboard update for completed flight
+            self._trigger_dashboard_update()
     
+
+    def _trigger_dashboard_update(self):
+        """Trigger dashboard update by calling the dashboard cog."""
+        try:
+            dashboard_cog = self.bot.get_cog('FlightDashboardCog')
+            if dashboard_cog:
+                # Schedule the update to run
+                self.bot.loop.create_task(dashboard_cog.update_all_dashboards())
+        except Exception as e:
+            self.logger.error(f"Failed to trigger dashboard update: {e}")
+
     @tasks.loop(minutes=30)
     async def cleanup_old_flights(self):
         """Clean up old inactive flights."""
