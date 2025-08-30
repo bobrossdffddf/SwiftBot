@@ -96,9 +96,10 @@ class FlightDashboardCog(commands.Cog):
             active_flights = flightplan_cog.active_flights
             
             # Sort flights by departure time/last update
+            min_datetime = datetime.min.replace(tzinfo=timezone.utc)
             sorted_flights = sorted(
                 active_flights.items(),
-                key=lambda x: x[1].get('last_update', datetime.min),
+                key=lambda x: x[1].get('last_update', min_datetime),
                 reverse=True
             )
             
@@ -140,15 +141,28 @@ class FlightDashboardCog(commands.Cog):
             if len(sorted_flights) > 0:
                 recent_flight = sorted_flights[0][1]
                 last_update = recent_flight.get('last_update')
+                time_text = "⏰ Just now"
+                
                 if last_update:
-                    time_ago = current_time - last_update
-                    minutes_ago = int(time_ago.total_seconds() / 60)
-                    
+                    try:
+                        # Ensure both datetimes have timezone info
+                        if last_update.tzinfo is None:
+                            last_update = last_update.replace(tzinfo=timezone.utc)
+                        if current_time.tzinfo is None:
+                            current_time = current_time.replace(tzinfo=timezone.utc)
+                        
+                        time_ago = current_time - last_update
+                        minutes_ago = int(time_ago.total_seconds() / 60)
+                        time_text = f"⏰ {minutes_ago}m ago"
+                    except Exception as e:
+                        self.logger.error(f"Time calculation error: {e}")
+                        time_text = "⏰ Recently"
+                
                 embed.add_field(
                     name="🕒 **Latest Activity**",
                     value=f"✈️ **{recent_flight.get('callsign', 'Unknown')}**\n"
                          f"📍 {recent_flight.get('departing', '???')} → {recent_flight.get('arriving', '???')}\n"
-                         f"⏰ {minutes_ago}m ago" if last_update else "⏰ Just now",
+                         f"{time_text}",
                     inline=True
                 )
             

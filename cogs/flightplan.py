@@ -5,7 +5,7 @@ Flightplan management cog for PTFS ATC24 Discord Bot.
 import asyncio
 import discord
 from discord.ext import commands, tasks
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import json
 from typing import Optional, Dict, List, Any
 
@@ -292,8 +292,8 @@ class FlightplanCog(commands.Cog):
                 self.update_count = 0
                 self.last_update_time = now
             
-            # Add timestamp
-            flight_data['last_update'] = now
+            # Add timestamp with timezone
+            flight_data['last_update'] = now.replace(tzinfo=datetime.timezone.utc)
             
             # Check if flight already exists
             existing_flight = self.active_flights.get(callsign)
@@ -303,7 +303,7 @@ class FlightplanCog(commands.Cog):
                 existing_flight.update(flight_data)
             else:
                 # New flight
-                flight_data['filed_time'] = now
+                flight_data['filed_time'] = now.replace(tzinfo=datetime.timezone.utc)
                 self.active_flights[callsign] = flight_data
                 self.logger.info(f"New flight added: {callsign}")
             
@@ -319,7 +319,7 @@ class FlightplanCog(commands.Cog):
         """Move flight from active to history."""
         if callsign in self.active_flights:
             flight = self.active_flights.pop(callsign)
-            flight['completed_time'] = datetime.utcnow()
+            flight['completed_time'] = datetime.utcnow().replace(tzinfo=datetime.timezone.utc)
             
             # Add to history
             self.flight_history.append(flight)
