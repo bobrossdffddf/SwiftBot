@@ -349,59 +349,60 @@ class AdminCog(commands.Cog):
             )
             await ctx.send(embed=embed)
     
-    @app_commands.command(name='set-flightplan-channel', description='Set the channel for flight plan updates (Admin only)')
-    @app_commands.describe(channel='The channel where flight plans will be posted')
-    async def set_flightplan_channel_slash(self, interaction: discord.Interaction, channel: discord.TextChannel):
-        """Set the flight plan channel where flight updates will be posted."""
+    @app_commands.command(name='set-channel', description='Set channels for bot functions (Admin only)')
+    @app_commands.describe(
+        channel_type='Type of channel to set',
+        channel='The channel to set for this function'
+    )
+    @app_commands.choices(channel_type=[
+        app_commands.Choice(name='Flight Plans', value='flightplan'),
+        app_commands.Choice(name='Roster', value='roster')
+    ])
+    async def set_channel_slash(self, interaction: discord.Interaction, channel_type: str, channel: discord.TextChannel):
+        """Set channels for different bot functions."""
         try:
-            # Defer the response immediately to prevent timeout
-            await interaction.response.defer(ephemeral=True)
-            
             # Check if user is admin
             if not interaction.user.guild_permissions.administrator:
-                await interaction.followup.send(
+                await interaction.response.send_message(
                     "❌ You don't have permission to use this command.",
                     ephemeral=True
                 )
                 return
             
-            # Update the bot's flightplan channel
-            self.bot.flightplan_channel = channel
+            if channel_type == 'flightplan':
+                # Update the bot's flightplan channel
+                self.bot.flightplan_channel = channel
+                self.save_channel_setting('FLIGHTPLAN_CHANNEL_ID', channel.id)
+                
+                embed = discord.Embed(
+                    title="✅ Flight Plan Channel Set",
+                    description=f"Flight plan updates will now be posted in {channel.mention}",
+                    color=self.config.EMBED_COLOR
+                )
+                
+                self.logger.info(f"Flight plan channel set to #{channel.name} ({channel.id}) by {interaction.user}")
+                
+            elif channel_type == 'roster':
+                # Update roster channel
+                self.save_channel_setting('ROSTER_CHANNEL_ID', channel.id)
+                
+                embed = discord.Embed(
+                    title="✅ Roster Channel Set",
+                    description=f"Roster updates will now be posted in {channel.mention}",
+                    color=self.config.EMBED_COLOR
+                )
+                
+                self.logger.info(f"Roster channel set to #{channel.name} ({channel.id}) by {interaction.user}")
             
-            # Save to persistent config
-            self.save_channel_setting('FLIGHTPLAN_CHANNEL_ID', channel.id)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
             
-            embed = discord.Embed(
-                title="✅ Flight Plan Channel Set",
-                description=f"Flight plan updates will now be posted in {channel.mention}\n\n"
-                           f"Setting has been saved permanently.",
-                color=self.config.EMBED_COLOR
-            )
-            
-            # Send silent response using followup
-            await interaction.followup.send(embed=embed, ephemeral=True)
-            
-            self.logger.info(f"Flight plan channel set to #{channel.name} ({channel.id}) by {interaction.user}")
-            
-        except discord.errors.NotFound:
-            # Handle interaction timeout gracefully
-            self.logger.warning("Interaction expired for set-flightplan-channel command")
         except Exception as e:
-            self.logger.error(f"Error in set-flightplan-channel command: {e}")
-            try:
-                if not interaction.response.is_done():
-                    await interaction.response.send_message(
-                        f"❌ Failed to set flight plan channel: {str(e)}",
-                        ephemeral=True
-                    )
-                else:
-                    await interaction.followup.send(
-                        f"❌ Failed to set flight plan channel: {str(e)}",
-                        ephemeral=True
-                    )
-            except discord.errors.NotFound:
-                # Interaction already expired, log the error
-                self.logger.error(f"Could not send error response - interaction expired: {e}")
+            self.logger.error(f"Error in set-channel command: {e}")
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    f"❌ Failed to set channel: {str(e)}",
+                    ephemeral=True
+                )
     
     @admin_group.command(name='set-flightplan-channel')
     async def set_flightplan_channel_prefix(self, ctx, channel: discord.TextChannel):

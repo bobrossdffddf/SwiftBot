@@ -151,6 +151,16 @@ class RosterCog(commands.Cog):
             timestamp=datetime.utcnow()
         )
         
+        # Separate online and offline users
+        online_users = {}
+        offline_users = {}
+        
+        for user_id, data in self.online_users.items():
+            if data['offline_time'] == '---':
+                online_users[user_id] = data
+            else:
+                offline_users[user_id] = data
+        
         if not self.online_users:
             embed.add_field(
                 name="Status",
@@ -159,40 +169,44 @@ class RosterCog(commands.Cog):
             )
         else:
             # Sort users by online time
-            sorted_users = sorted(
-                self.online_users.items(),
-                key=lambda x: x[1]['online_time'],
-                reverse=True
-            )
-            
-            roster_text = ""
-            for user_id, data in sorted_users:
-                user_mention = data['user_mention']
-                online_time = data['online_time']
-                offline_time = data['offline_time']
+            if online_users:
+                sorted_online = sorted(
+                    online_users.items(),
+                    key=lambda x: x[1]['online_time'],
+                    reverse=True
+                )
                 
-                roster_text += f"{user_mention} ON{online_time} {offline_time}\n"
-            
-            # Split into multiple fields if too long
-            if len(roster_text) <= 1024:
+                online_text = ""
+                for user_id, data in sorted_online:
+                    user_mention = data['user_mention']
+                    online_time = data['online_time']
+                    online_text += f"{user_mention} ON{online_time} ---\n"
+                
                 embed.add_field(
-                    name="Currently Online",
-                    value=roster_text,
+                    name="🟢 Currently Online",
+                    value=online_text,
                     inline=False
                 )
-            else:
-                # Split into chunks
-                lines = roster_text.strip().split('\n')
-                chunk_size = 10
+            
+            if offline_users:
+                sorted_offline = sorted(
+                    offline_users.items(),
+                    key=lambda x: x[1]['offline_time'],
+                    reverse=True
+                )
                 
-                for i in range(0, len(lines), chunk_size):
-                    chunk = lines[i:i+chunk_size]
-                    field_name = "Currently Online" if i == 0 else "Continued"
-                    embed.add_field(
-                        name=field_name,
-                        value='\n'.join(chunk),
-                        inline=False
-                    )
+                offline_text = ""
+                for user_id, data in sorted_offline:
+                    user_mention = data['user_mention']
+                    online_time = data['online_time']
+                    offline_time = data['offline_time']
+                    offline_text += f"{user_mention} ON{online_time} {offline_time}\n"
+                
+                embed.add_field(
+                    name="🔴 Recently Offline",
+                    value=offline_text,
+                    inline=False
+                )
         
         embed.set_footer(text="Use /online to log yourself online/offline")
         return embed

@@ -44,7 +44,8 @@ class PTFSBot(commands.Bot):
             'cogs.admin',
             'cogs.airline_stats',
             'cogs.info',
-            'cogs.roster'
+            'cogs.roster',
+            'cogs.flight_logs'
         ]
         
         for cog in initial_cogs:
